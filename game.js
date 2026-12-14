@@ -9,6 +9,7 @@
   const SPEED = 280;               // px por segundo
   const MINX = 60, MAXX = 900;
   const $ = (s) => document.querySelector(s);
+  const el = (id) => document.getElementById(id);
 
   // ---------- Elementos ----------
   const svg = $('#game');
@@ -16,44 +17,63 @@
   const robot = $('#robot'), rFlip = $('#rFlip'), rBody = $('#rBody');
   const legL = $('#legL'), legR = $('#legR'), armF = $('#armF'), armB = $('#armB');
   const rEyes = $('#rEyes'), rMouth = $('#rMouth');
-  const bubble = $('#bubble'), tip = $('#tip'), banner = $('#banner'), fadeEl = $('#fade');
+  const bubble = $('#bubble'), tip = $('#tip'), fadeEl = $('#fade'), noteEl = $('#note');
+
+  // ---------- Esconderijos possíveis da senha (no quarto) ----------
+  const SPOTS = {
+    travesseiro:  { x: 110, label: 'Travesseiro',            tipY: 300, nome: 'travesseiro', note: [70, 318],
+                    enigma: 'Onde você deita a cabeça para sonhar... 🛏️' },
+    quadro:       { x: 175, label: 'Quadro do planeta',      tipY: 96,  nome: 'quadro',      note: [204, 222],
+                    enigma: 'Atrás do planeta que nunca sai da parede... 🪐' },
+    gaveta:       { x: 338, label: 'Gaveta do criado-mudo',  tipY: 296, nome: 'gaveta',      note: [322, 380],
+                    enigma: 'Bem ao lado da luz que te ajuda a dormir... 💡' },
+    tapeteQuarto: { x: 545, label: 'Tapete do quarto',       tipY: 452, nome: 'tapete',      note: [598, 474],
+                    enigma: 'Embaixo daquilo que todo mundo pisa... 👣' },
+    prateleira:   { x: 610, label: 'Prateleira de livros',   tipY: 160, nome: 'prateleira',  note: [592, 198],
+                    enigma: 'No meio dos livros coloridos... 📚' },
+  };
 
   // ---------- Estado ----------
   const state = {
-    scene: 'quarto', x: 220, y: 0, scale: 1, opacity: 1, facing: 1,
+    scene: 'quarto', x: 220, y: 0, scale: 1, opacity: 1, facing: 1, squash: 0,
     target: null, onArrive: null, walkT: 0,
-    busy: true, started: false, won: false,
-    voltas: 0, acoes: 0, t0: 0, tEnd: 0,
+    busy: true, started: false, won: false, drinking: false,
+    acoes: 0, tentativas: 0, t0: 0, tEnd: 0,
     keys: { left: false, right: false },
-    near: null, triedQuarto: false, triedSala: false,
+    near: null,
+    // progresso
+    saiuQuarto: false, hasKey: false, salaAberta: false, quartoAberto: false,
+    dica: null, spot: null, senha: '', senhaFound: false,
+    keypadOpen: false,
   };
 
   // =========================================================
   //  DESENHO DOS CENÁRIOS (SVG gerado por funções)
   // =========================================================
   function padlock(cx, cy) {
-    return `<g transform="translate(${cx},${cy})">
+    return `<g class="lock"><g transform="translate(${cx},${cy})">
       <path d="M-7 0v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#9e9e9e" stroke-width="3.5"/>
       <rect x="-11" y="-1" width="22" height="17" rx="4" fill="#ffb300" stroke="#8d6e00" stroke-width="1.5"/>
       <circle cy="6" r="2.6" fill="#5d4037"/><rect x="-1" y="7" width="2" height="5" fill="#5d4037"/>
-    </g>`;
+    </g></g>`;
   }
 
-  function door({ id, x, y = 210, w = 110, h = 230, color = '#a1887f', inside = '#1b1b2f', lock = false, plate = null, hs = true, open = false }) {
+  function door({ id, x, y = 210, w = 110, h = 230, color = '#a1887f', inside = '#1b1b2f', lock = false, plate = null, hs = true }) {
+    const pw = plate ? Math.max(132, plate.length * 15 + 26) : 0;
     const plateSvg = plate ? `
       <g transform="translate(${w / 2},-44)">
         <line x1="-40" y1="-20" x2="0" y2="-44" stroke="#5d4037" stroke-width="2"/>
         <line x1="40" y1="-20" x2="0" y2="-44" stroke="#5d4037" stroke-width="2"/>
         <circle cy="-44" r="3" fill="#8d6e63"/>
-        <rect x="-66" y="-21" width="132" height="40" rx="9" fill="#3e2723" stroke="#ffca28" stroke-width="3"/>
+        <rect x="${-pw / 2}" y="-21" width="${pw}" height="40" rx="9" fill="#3e2723" stroke="#ffca28" stroke-width="3"/>
         <text y="7" text-anchor="middle" class="plate">${plate}</text>
       </g>` : '';
     return `<g transform="translate(${x},${y})">
       ${plateSvg}
-      <g id="${id}" class="${hs ? 'hs ' : ''}door${open ? ' open' : ''}" ${hs ? `data-hs="${id}"` : ''}>
+      <g id="${id}" class="${hs ? 'hs ' : ''}door" ${hs ? `data-hs="${id}"` : ''}>
         <rect x="-9" y="-9" width="${w + 18}" height="${h + 9}" rx="4" fill="#5d4037"/>
         <rect x="0" y="0" width="${w}" height="${h}" fill="${inside}"/>
-        <rect x="0" y="${h - 30}" width="${w}" height="30" fill="rgba(0,0,0,.25)"/>
+        <rect x="0" y="${h - 30}" width="${w}" height="30" fill="rgba(0,0,0,.2)"/>
         <g class="door-panel">
           <rect width="${w}" height="${h}" fill="${color}" stroke="#4e342e" stroke-width="2"/>
           <rect x="14" y="16" width="${w - 28}" height="${h * 0.36}" rx="5" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="3"/>
@@ -93,17 +113,25 @@
     </g>`;
   }
 
+  const bilhete = `<g id="bilhete" style="display:none"><g transform="rotate(-12)">
+      <rect width="30" height="22" rx="2" fill="#fffde7" stroke="#bcaaa4" stroke-width="1.5"/>
+      <path d="M5 7H25M5 12H25M5 17H18" stroke="#ef5350" stroke-width="2"/></g></g>`;
+
   const SCENE_SVG = {
     quarto: `
       <rect width="960" height="440" fill="#b39ddb"/>
       <rect width="960" height="440" fill="url(#stripes)" opacity=".18"/>
       <rect y="424" width="960" height="16" fill="#7e57c2"/>
       <rect y="440" width="960" height="100" fill="url(#wood)"/>
+      <g id="tapeteQuarto" class="hs" data-hs="tapeteQuarto"><ellipse cx="575" cy="488" rx="150" ry="24" fill="#7e57c2" opacity=".6"/>
+        <ellipse cx="575" cy="488" rx="120" ry="16" fill="none" stroke="#b39ddb" stroke-width="3" stroke-dasharray="8 6"/></g>
       <!-- quadro -->
-      <rect x="112" y="110" width="116" height="120" rx="6" fill="#ffd54f"/>
-      <rect x="122" y="120" width="96" height="100" fill="#1a237e"/>
-      <circle cx="170" cy="172" r="24" fill="#ff7043"/><ellipse cx="170" cy="172" rx="40" ry="8" fill="none" stroke="#ffcc80" stroke-width="3"/>
-      <circle cx="140" cy="136" r="2" fill="#fff"/><circle cx="200" cy="140" r="2" fill="#fff"/><circle cx="205" cy="205" r="2" fill="#fff"/>
+      <g id="quadro" class="hs" data-hs="quadro">
+        <rect x="112" y="110" width="116" height="120" rx="6" fill="#ffd54f"/>
+        <rect x="122" y="120" width="96" height="100" fill="#1a237e"/>
+        <circle cx="170" cy="172" r="24" fill="#ff7043"/><ellipse cx="170" cy="172" rx="40" ry="8" fill="none" stroke="#ffcc80" stroke-width="3"/>
+        <circle cx="140" cy="136" r="2" fill="#fff"/><circle cx="200" cy="140" r="2" fill="#fff"/><circle cx="205" cy="205" r="2" fill="#fff"/>
+      </g>
       <!-- cama -->
       <rect x="40" y="268" width="30" height="172" rx="6" fill="#8d5a3b"/>
       <rect x="40" y="370" width="252" height="44" rx="6" fill="#a0693f"/>
@@ -111,20 +139,26 @@
       <rect x="54" y="338" width="234" height="40" rx="12" fill="#fff"/>
       <rect x="112" y="334" width="180" height="48" rx="12" fill="#ff8a80"/>
       <path d="M112 350 H292" stroke="#ff6e60" stroke-width="3"/>
-      <ellipse cx="88" cy="338" rx="30" ry="14" fill="#fffde7"/>
+      <g id="travesseiro" class="hs" data-hs="travesseiro"><ellipse cx="88" cy="338" rx="32" ry="15" fill="#fffde7" stroke="#ffe082" stroke-width="2"/></g>
       <!-- criado-mudo + abajur -->
-      <rect x="306" y="372" width="64" height="68" rx="5" fill="#8d6e63"/>
-      <rect x="314" y="392" width="48" height="4" fill="#6d4c41"/>
+      <g id="gaveta" class="hs" data-hs="gaveta">
+        <rect x="306" y="372" width="64" height="68" rx="5" fill="#8d6e63"/>
+        <rect x="312" y="380" width="52" height="24" rx="3" fill="#a1887f" stroke="#6d4c41" stroke-width="2"/>
+        <circle cx="338" cy="392" r="3.5" fill="#ffca28"/>
+      </g>
       <rect x="334" y="336" width="6" height="36" fill="#5d4037"/>
       <path d="M318 338 L356 338 L348 312 L326 312Z" fill="#ffcc80"/>
-      <path d="M318 338 L356 338 L380 420 L294 420Z" fill="url(#lampGlow)"/>
+      <path d="M318 338 L356 338 L380 420 L294 420Z" fill="url(#lampGlow)" pointer-events="none"/>
       <!-- prateleira -->
-      <rect x="548" y="214" width="110" height="8" rx="3" fill="#6d4c41"/>
-      <rect x="556" y="180" width="14" height="34" fill="#ef5350"/><rect x="572" y="186" width="12" height="28" fill="#42a5f5"/><rect x="586" y="176" width="16" height="38" fill="#66bb6a"/>
-      <circle cx="630" cy="200" r="13" fill="#ffca28"/>
-      <ellipse cx="575" cy="488" rx="150" ry="24" fill="#7e57c2" opacity=".55"/>
-      ${door({ id: 'portaQuarto', x: 420, color: '#a1887f', lock: true })}
+      <g id="prateleira" class="hs" data-hs="prateleira">
+        <rect x="548" y="214" width="110" height="8" rx="3" fill="#6d4c41"/>
+        <rect x="556" y="180" width="14" height="34" fill="#ef5350"/><rect x="572" y="186" width="12" height="28" fill="#42a5f5"/><rect x="586" y="176" width="16" height="38" fill="#66bb6a"/>
+        <rect x="604" y="184" width="10" height="30" fill="#ffca28"/>
+        <circle cx="636" cy="200" r="13" fill="#ffca28"/>
+      </g>
+      ${door({ id: 'portaQuarto', x: 420, color: '#a1887f', inside: '#ffe0b2', lock: true })}
       ${janela({ id: 'janelaQuarto', x: 690, y: 140, w: 160, h: 140, curtain: '#ff8a80' })}
+      ${bilhete}
     `,
     fora: `
       <rect width="960" height="440" fill="url(#skyOut)"/>
@@ -137,12 +171,10 @@
       <rect x="262" y="146" width="10" height="294" fill="#f2ab5c"/>
       <text x="128" y="182" text-anchor="middle" font-family="Fredoka" font-size="14" fill="#a0522d" font-weight="600">quarto</text>
       ${janela({ id: 'janelaQuartoFora', x: 60, y: 196, w: 130, h: 104, open: true, hs: false })}
-      <!-- placa SALA -->
       <rect x="397" y="150" width="76" height="30" rx="7" fill="#5d4037"/>
       <text x="435" y="171" text-anchor="middle" font-family="Fredoka" font-size="16" fill="#ffe082" font-weight="700">SALA</text>
-      ${door({ id: 'portaSala', x: 380, color: '#8d6e63', lock: true })}
+      ${door({ id: 'portaSala', x: 380, color: '#8d6e63', inside: '#ffe0b2', lock: true })}
       ${janela({ id: 'janelaSala', x: 640, y: 180, w: 170, h: 140 })}
-      <!-- arbustos -->
       <ellipse cx="300" cy="432" rx="46" ry="26" fill="#43a047"/><ellipse cx="335" cy="428" rx="30" ry="22" fill="#4caf50"/>
       <ellipse cx="570" cy="434" rx="44" ry="22" fill="#43a047"/>
       <ellipse cx="880" cy="430" rx="50" ry="28" fill="#43a047"/><ellipse cx="918" cy="424" rx="32" ry="24" fill="#4caf50"/>
@@ -150,6 +182,17 @@
       <rect y="440" width="960" height="22" fill="#bdbdbd"/>
       <rect y="462" width="960" height="78" fill="#7cb342"/>
       <path d="M0 470 H960" stroke="#8bc34a" stroke-width="6" stroke-dasharray="10 14"/>
+      <!-- tapete da porta (com a chave embaixo) -->
+      <g id="tapeteSala" class="hs" data-hs="tapeteSala">
+        <rect x="356" y="430" width="160" height="44" fill="transparent"/>
+        <g id="chave" opacity="0"><g transform="translate(424,454)">
+          <circle r="6" fill="none" stroke="#ffb300" stroke-width="3.5"/>
+          <path d="M6 0H24M18 0V5M22 0V5" stroke="#ffb300" stroke-width="3.5" stroke-linecap="round"/></g></g>
+        <g id="mat">
+          <path d="M378 444 H492 L502 462 H368Z" fill="#a1887f" stroke="#6d4c41" stroke-width="2"/>
+          <text x="435" y="457" text-anchor="middle" font-size="10" font-weight="700" fill="#4e342e" font-family="Fredoka">BEM-VINDO</text>
+        </g>
+      </g>
     `,
     sala: `
       <rect width="960" height="440" fill="#ffe0b2"/>
@@ -157,63 +200,113 @@
       <rect y="424" width="960" height="16" fill="#e0a060"/>
       <rect y="440" width="960" height="100" fill="url(#woodDark)"/>
       <!-- sofá -->
-      <rect x="22" y="330" width="176" height="56" rx="16" fill="#2bbbad"/>
-      <rect x="22" y="368" width="176" height="56" rx="12" fill="#26a69a"/>
-      <rect x="12" y="352" width="26" height="76" rx="10" fill="#00897b"/><rect x="182" y="352" width="26" height="76" rx="10" fill="#00897b"/>
-      <rect x="48" y="346" width="58" height="30" rx="8" fill="#ffca28"/><rect x="116" y="346" width="58" height="30" rx="8" fill="#ff7043"/>
-      <rect x="30" y="424" width="10" height="16" fill="#5d4037"/><rect x="180" y="424" width="10" height="16" fill="#5d4037"/>
-      <!-- quadro e planta entre portas -->
-      <rect x="388" y="196" width="94" height="72" rx="4" fill="#6d4c41"/><rect x="396" y="204" width="78" height="56" fill="#81d4fa"/>
-      <path d="M396 260 L426 226 L446 246 L458 234 L474 260Z" fill="#66bb6a"/>
-      <rect x="418" y="396" width="34" height="44" rx="4" fill="#d84315"/>
-      <path d="M435 396 C420 360 400 360 405 340 M435 396 C440 350 450 345 462 338 M435 396 C434 370 430 350 436 330" stroke="#2e7d32" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <rect x="22" y="330" width="150" height="56" rx="16" fill="#2bbbad"/>
+      <rect x="22" y="368" width="150" height="56" rx="12" fill="#26a69a"/>
+      <rect x="12" y="352" width="24" height="76" rx="10" fill="#00897b"/><rect x="160" y="352" width="24" height="76" rx="10" fill="#00897b"/>
+      <rect x="42" y="346" width="52" height="30" rx="8" fill="#ffca28"/><rect x="102" y="346" width="52" height="30" rx="8" fill="#ff7043"/>
+      <rect x="30" y="424" width="10" height="16" fill="#5d4037"/><rect x="156" y="424" width="10" height="16" fill="#5d4037"/>
+      <!-- planta -->
+      <rect x="352" y="396" width="34" height="44" rx="4" fill="#d84315"/>
+      <path d="M369 396 C354 360 334 360 339 340 M369 396 C374 350 384 345 396 338 M369 396 C368 370 364 350 370 330" stroke="#2e7d32" stroke-width="7" fill="none" stroke-linecap="round"/>
       <!-- luminária -->
-      <rect x="704" y="300" width="6" height="140" fill="#455a64"/><rect x="690" y="434" width="34" height="6" rx="3" fill="#455a64"/>
-      <path d="M684 304 L730 304 L720 270 L694 270Z" fill="#ffcc80"/>
-      ${door({ id: 'portaA', x: 230, color: '#a1887f', inside: '#80cbc4', plate: 'QUARTO' })}
-      ${door({ id: 'portaB', x: 530, color: '#a1887f', inside: '#b39ddb', plate: 'COZINHA' })}
-      ${janela({ id: 'janelaSalaDentro', x: 772, y: 150, w: 156, h: 140, open: true, hs: false, curtain: '#4db6ac' })}
-      <ellipse cx="435" cy="490" rx="190" ry="22" fill="#ff8a65" opacity=".45"/>
+      <rect x="582" y="300" width="6" height="140" fill="#455a64"/><rect x="568" y="434" width="34" height="6" rx="3" fill="#455a64"/>
+      <path d="M562 304 L608 304 L598 270 L572 270Z" fill="#ffcc80"/>
+      ${door({ id: 'portaQ', x: 215, color: '#a1887f', inside: '#b39ddb', plate: 'QUARTO' })}
+      ${door({ id: 'portaBan', x: 425, color: '#90a4ae', inside: '#b3e5fc', plate: 'BANHEIRO' })}
+      ${door({ id: 'portaC', x: 635, color: '#a1887f', inside: '#c8e6c9', plate: 'COZINHA' })}
+      ${door({ id: 'portaEntrada', x: 830, color: '#8d6e63', inside: '#81c784', hs: false })}
+      <ellipse cx="480" cy="490" rx="210" ry="22" fill="#ff8a65" opacity=".45"/>
+    `,
+    banheiro: `
+      <rect width="960" height="440" fill="#e1f5fe"/>
+      <rect y="230" width="960" height="194" fill="url(#tilesBlue)"/>
+      <rect y="424" width="960" height="16" fill="#4fc3f7"/>
+      <rect y="440" width="960" height="100" fill="url(#checkerBlue)"/>
+      ${door({ id: 'portaBanSala', x: 30, color: '#90a4ae', inside: '#ffe0b2' })}
+      <!-- vaso sanitário -->
+      <rect x="238" y="300" width="64" height="72" rx="8" fill="#fff" stroke="#b0bec5" stroke-width="3"/>
+      <rect x="262" y="310" width="16" height="6" rx="3" fill="#b0bec5"/>
+      <path d="M226 384 H314 Q312 420 284 424 L282 440 H258 L256 424 Q228 420 226 384Z" fill="#fff" stroke="#b0bec5" stroke-width="3"/>
+      <ellipse cx="270" cy="384" rx="46" ry="10" fill="#eceff1" stroke="#b0bec5" stroke-width="3"/>
+      <!-- pia e espelho -->
+      <ellipse cx="420" cy="200" rx="44" ry="58" fill="#b3e5fc" stroke="#90a4ae" stroke-width="6"/>
+      <path d="M396 176 L418 154 M402 196 L432 166" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <rect x="378" y="328" width="84" height="18" rx="7" fill="#fff" stroke="#b0bec5" stroke-width="3"/>
+      <rect x="408" y="346" width="24" height="94" fill="#fff" stroke="#b0bec5" stroke-width="3"/>
+      <path d="M420 328 V312 H434" stroke="#90a4ae" stroke-width="5" fill="none"/>
+      <!-- toalha -->
+      <rect x="490" y="250" width="70" height="6" rx="3" fill="#78909c"/>
+      <rect x="500" y="254" width="50" height="78" rx="4" fill="#f48fb1"/><rect x="500" y="312" width="50" height="6" fill="#f06292"/>
+      <!-- banheira -->
+      <rect x="800" y="352" width="160" height="80" rx="22" fill="#fff" stroke="#b0bec5" stroke-width="3"/>
+      <rect x="816" y="430" width="10" height="10" fill="#b0bec5"/><rect x="930" y="430" width="10" height="10" fill="#b0bec5"/>
+      <circle cx="840" cy="350" r="12" fill="#fff" stroke="#b3e5fc" stroke-width="2"/><circle cx="862" cy="342" r="9" fill="#fff" stroke="#b3e5fc" stroke-width="2"/><circle cx="884" cy="350" r="11" fill="#fff" stroke="#b3e5fc" stroke-width="2"/>
+      <!-- a bruxa -->
+      <g id="bruxa" class="hs" data-hs="bruxa"><g transform="translate(700,440)">
+        <ellipse cx="0" cy="2" rx="46" ry="8" fill="rgba(0,0,0,.2)"/>
+        <line x1="60" y1="-160" x2="46" y2="-20" stroke="#8d6e63" stroke-width="6" stroke-linecap="round"/>
+        <path d="M34 -30 L58 -30 L68 0 L24 0Z" fill="#ffb300" stroke="#e69100" stroke-width="2"/>
+        <path d="M-46 0 L-30 -105 Q0 -118 30 -105 L46 0 Z" fill="#7b1fa2"/>
+        <path d="M-46 0 L-42 -14 L-30 -4 L-18 -14 L-6 -4 L6 -14 L18 -4 L30 -14 L42 -4 L46 0Z" fill="#4a148c"/>
+        <rect x="-36" y="-72" width="72" height="9" fill="#ffca28"/>
+        <path d="M24 -100 Q48 -90 52 -76" stroke="#7b1fa2" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <circle cx="54" cy="-74" r="8" fill="#9ccc65"/>
+        <path d="M-24 -100 Q-46 -84 -44 -62" stroke="#7b1fa2" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <circle cx="-44" cy="-58" r="8" fill="#9ccc65"/>
+        <path d="M-28 -146 Q-44 -104 -30 -92 L-20 -124Z" fill="#ff7043"/>
+        <path d="M28 -146 Q44 -104 30 -92 L20 -124Z" fill="#ff7043"/>
+        <circle cx="0" cy="-132" r="25" fill="#9ccc65"/>
+        <circle cx="-9" cy="-136" r="3.4" fill="#212121"/><circle cx="10" cy="-136" r="3.4" fill="#212121"/>
+        <path d="M-15 -144 L-4 -142 M4 -142 L15 -144" stroke="#33691e" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="-15" cy="-125" r="4" fill="#f48fb1" opacity=".7"/><circle cx="16" cy="-125" r="4" fill="#f48fb1" opacity=".7"/>
+        <path d="M0 -134 L9 -123 L0 -124Z" fill="#7cb342"/><circle cx="6" cy="-127" r="1.6" fill="#558b2f"/>
+        <path d="M-9 -118 Q0 -110 10 -118" stroke="#33691e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="0" cy="-153" rx="50" ry="10" fill="#4a148c"/>
+        <path d="M-28 -156 Q-10 -200 8 -238 Q16 -248 32 -236 Q14 -228 14 -200 L28 -156Z" fill="#4a148c"/>
+        <path d="M-27 -170 L27 -170 L26 -160 L-27 -160Z" fill="#ffca28"/>
+        <path d="M0 -172 l2.5 5 5.5 .8 -4 3.9 1 5.5 -5 -2.6 -5 2.6 1 -5.5 -4 -3.9 5.5 -.8Z" fill="#fff59d"/>
+        <path class="spark" d="M-70 -170 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#ffeb3b"/>
+        <path class="spark" style="animation-delay:-.5s" d="M76 -200 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#e1bee7"/>
+        <path class="spark" style="animation-delay:-1s" d="M-60 -90 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#b388ff"/>
+      </g></g>
     `,
     cozinha: `
       <rect width="960" height="440" fill="#c8e6c9"/>
       <rect y="250" width="960" height="174" fill="url(#tiles)"/>
       <rect y="424" width="960" height="16" fill="#80cbc4"/>
       <rect y="440" width="960" height="100" fill="url(#checker)"/>
-      ${door({ id: 'portaCoz', x: 30, color: '#a1887f', inside: '#ffe0b2', hs: false, open: true })}
-      <!-- relógio -->
+      ${door({ id: 'portaCozSala', x: 30, color: '#a1887f', inside: '#ffe0b2' })}
       <circle cx="470" cy="120" r="32" fill="#fff" stroke="#546e7a" stroke-width="5"/>
       <line x1="470" y1="120" x2="470" y2="98" stroke="#263238" stroke-width="4" stroke-linecap="round"/>
       <line x1="470" y1="120" x2="486" y2="128" stroke="#263238" stroke-width="3" stroke-linecap="round"/>
-      <!-- geladeira -->
       <rect x="290" y="196" width="116" height="244" rx="12" fill="#eceff1" stroke="#b0bec5" stroke-width="3"/>
       <line x1="290" y1="286" x2="406" y2="286" stroke="#b0bec5" stroke-width="3"/>
       <rect x="390" y="222" width="7" height="40" rx="3" fill="#90a4ae"/><rect x="390" y="300" width="7" height="60" rx="3" fill="#90a4ae"/>
       <circle cx="318" cy="230" r="8" fill="#ef5350"/><rect x="330" y="312" width="22" height="22" rx="3" fill="#ffca28" transform="rotate(-8 341 323)"/>
-      <!-- armários -->
       <rect x="540" y="110" width="380" height="96" rx="8" fill="#a1887f"/>
       <line x1="667" y1="114" x2="667" y2="202" stroke="#795548" stroke-width="3"/><line x1="794" y1="114" x2="794" y2="202" stroke="#795548" stroke-width="3"/>
       <circle cx="652" cy="186" r="4" fill="#ffca28"/><circle cx="682" cy="186" r="4" fill="#ffca28"/><circle cx="808" cy="186" r="4" fill="#ffca28"/>
-      <!-- bancada -->
       <rect x="530" y="344" width="400" height="96" fill="#8d6e63"/>
       <line x1="663" y1="350" x2="663" y2="440" stroke="#6d4c41" stroke-width="3"/><line x1="796" y1="350" x2="796" y2="440" stroke="#6d4c41" stroke-width="3"/>
       <rect x="590" y="384" width="40" height="5" rx="2" fill="#ffca28"/><rect x="710" y="384" width="40" height="5" rx="2" fill="#ffca28"/><rect x="840" y="384" width="40" height="5" rx="2" fill="#ffca28"/>
       <rect x="520" y="330" width="420" height="16" rx="4" fill="#d7ccc8"/>
-      <!-- pia -->
       <rect x="566" y="330" width="74" height="8" fill="#90a4ae"/>
       <path d="M600 330 V300 Q600 290 612 290 H624 V298" stroke="#90a4ae" stroke-width="6" fill="none"/>
-      <!-- filtro de água + copo -->
-      <g id="filtro" class="hs" data-hs="filtro">
-        <rect x="655" y="300" width="80" height="30" rx="6" fill="#eceff1" stroke="#b0bec5" stroke-width="2"/>
-        <rect x="737" y="306" width="16" height="7" rx="2" fill="#78909c"/>
-        <rect x="684" y="292" width="22" height="10" fill="#4fc3f7"/>
+      <!-- bebedor com teclado de senha + copo -->
+      <g id="bebedor" class="hs" data-hs="bebedor">
+        <rect x="652" y="298" width="86" height="32" rx="6" fill="#eceff1" stroke="#b0bec5" stroke-width="2"/>
+        <rect x="660" y="304" width="34" height="20" rx="3" fill="#37474f"/>
+        <g fill="#90a4ae"><circle cx="667" cy="310" r="2"/><circle cx="677" cy="310" r="2"/><circle cx="687" cy="310" r="2"/><circle cx="667" cy="318" r="2"/><circle cx="677" cy="318" r="2"/><circle cx="687" cy="318" r="2"/></g>
+        <circle id="led" cx="706" cy="314" r="5" fill="#ef5350" stroke="#fff" stroke-width="1.5"/>
+        <rect x="738" y="306" width="16" height="7" rx="2" fill="#78909c"/>
+        <rect x="684" y="290" width="22" height="10" fill="#4fc3f7"/>
         <g clip-path="url(#galaoClip)"><rect x="665" y="210" width="60" height="100" fill="#4fc3f7" opacity=".7"/></g>
         <rect x="665" y="196" width="60" height="104" rx="18" fill="rgba(179,229,252,.35)" stroke="#29b6f6" stroke-width="3"/>
         <rect x="671" y="236" width="48" height="22" rx="5" fill="#fff" opacity=".9"/>
         <text x="695" y="252" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="13" fill="#0277bd">ÁGUA</text>
-        <circle cx="680" cy="280" r="4" fill="#e1f5fe" opacity=".8" class="bub"/><circle cx="708" cy="270" r="3" fill="#e1f5fe" opacity=".8"/>
+        <circle cx="680" cy="280" r="4" fill="#e1f5fe" opacity=".8"/><circle cx="708" cy="270" r="3" fill="#e1f5fe" opacity=".8"/>
         <path d="M676 206 Q674 224 678 230" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
-        <g id="copo" transform="translate(760,296)">
+        <g id="copo" transform="translate(762,296)">
           <g clip-path="url(#copoClip)"><rect id="aguaCopo" x="0" y="8" width="26" height="30" fill="#4fc3f7"/></g>
           <path d="M0 0L26 0L22 34L4 34Z" fill="rgba(225,245,254,.35)" stroke="#78909c" stroke-width="2"/>
         </g>
@@ -221,40 +314,76 @@
     `,
   };
 
-  // Configuração de cada cena: posição inicial e pontos interativos (hotspots)
+  // =========================================================
+  //  CENAS: posição inicial, objetivo e pontos interativos
+  // =========================================================
+  const spotHotspots = Object.fromEntries(Object.entries(SPOTS).map(([id, s]) =>
+    [id, { x: s.x, label: s.label, tipY: s.tipY, act: () => searchSpot(id) }]));
+
   const SCENES = {
     quarto: {
       nome: 'Quarto', start: 220,
-      objetivo: '🎯 Objetivo: sair do quarto. Tente a porta... ou procure outra saída.',
       hotspots: {
-        portaQuarto: { x: 475, label: 'Porta do quarto', tipY: 190, act: () => lockedDoor('portaQuarto') },
-        janelaQuarto: { x: 770, label: 'Janela do quarto', tipY: 112, act: () => jumpWindow('quarto') },
+        ...spotHotspots,
+        portaQuarto: { x: 475, tipY: 190, label: () => state.quartoAberto ? 'Porta (ir para a sala)' : 'Porta do quarto',
+          act: () => state.quartoAberto ? goThroughDoor('portaQuarto', 'sala', '🛋️ Sala', 270, 'portaQ') : lockedQuarto() },
+        janelaQuarto: { x: 770, label: 'Janela do quarto', tipY: 112, act: () => jumpWindow() },
       },
     },
     fora: {
       nome: 'Lado de fora', start: 150,
-      objetivo: '🎯 Você está do lado de fora! Agora entre na sala.',
       hotspots: {
-        portaSala: { x: 435, label: 'Porta da sala', tipY: 140, act: () => lockedDoor('portaSala') },
-        janelaSala: { x: 725, label: 'Janela da sala', tipY: 160, act: () => jumpWindow('sala') },
+        tapeteSala: { x: 330, label: 'Tapete da porta', tipY: 425, act: () => liftMat() },
+        portaSala: { x: 470, label: 'Porta da sala', tipY: 140, act: () => salaDoor() },
+        janelaSala: { x: 725, label: 'Janela da sala', tipY: 160, act: () => closedWindow() },
       },
     },
     sala: {
-      nome: 'Sala', start: 830,
-      objetivo: '🎯 Duas portas! Escolha a que leva até a cozinha.',
+      nome: 'Sala', start: 800,
       hotspots: {
-        portaA: { x: 285, label: 'Porta "QUARTO"', tipY: 112, act: () => chooseDoor('Quarto') },
-        portaB: { x: 585, label: 'Porta "COZINHA"', tipY: 112, act: () => chooseDoor('Cozinha') },
+        portaQ: { x: 270, label: 'Porta "QUARTO"', tipY: 110, act: () => goThroughDoor('portaQ', 'quarto', '🛏️ Quarto', 475, 'portaQuarto') },
+        portaBan: { x: 480, label: 'Porta "BANHEIRO"', tipY: 110, act: () => goThroughDoor('portaBan', 'banheiro', '🚿 Banheiro', 85, 'portaBanSala') },
+        portaC: { x: 690, label: 'Porta "COZINHA"', tipY: 110, act: () => goThroughDoor('portaC', 'cozinha', '🍳 Cozinha', 85, 'portaCozSala') },
+      },
+    },
+    banheiro: {
+      nome: 'Banheiro', start: 85,
+      hotspots: {
+        portaBanSala: { x: 85, label: 'Porta (voltar para a sala)', tipY: 190, act: () => goThroughDoor('portaBanSala', 'sala', '🛋️ Sala', 480, 'portaBan') },
+        bruxa: { x: 610, label: 'Bruxa', tipY: 180, act: () => talkWitch() },
       },
     },
     cozinha: {
-      nome: 'Cozinha', start: 170,
-      objetivo: '🎯 Chegou na cozinha! A água está no filtro. 💧',
+      nome: 'Cozinha', start: 85,
       hotspots: {
-        filtro: { x: 690, label: 'Filtro de água', tipY: 186, act: () => drinkWater() },
+        portaCozSala: { x: 85, label: 'Porta (voltar para a sala)', tipY: 190, act: () => goThroughDoor('portaCozSala', 'sala', '🛋️ Sala', 690, 'portaC') },
+        bebedor: { x: 690, label: 'Bebedor (pede senha)', tipY: 186, act: () => useBebedor() },
       },
     },
   };
+  const labelOf = (hs) => (typeof hs.label === 'function' ? hs.label() : hs.label);
+
+  function objetivo() {
+    const s = state, dicaTxt = s.dica ? ` 🧙 Dica da bruxa: "${SPOTS[s.spot].enigma}"` : '';
+    switch (s.scene) {
+      case 'quarto':
+        if (!s.saiuQuarto) return '🎯 Objetivo: sair do quarto. A porta está trancada... procure outra saída.';
+        if (s.senhaFound) return '📝 Senha guardada! Volte pela porta e vá até a cozinha.';
+        return s.dica ? '🔍 Procure a senha aqui no quarto!' + dicaTxt : '🔍 A senha está escondida em algum lugar do quarto...';
+      case 'fora':
+        return s.hasKey ? '🔑 Você tem a chave! Abra a porta da sala.' : '🎯 Entre na sala. A porta está trancada... será que tem uma chave por perto?';
+      case 'sala':
+        if (s.senhaFound) return '📝 Você tem a senha! Vá até a cozinha beber água.';
+        if (s.dica) return '🎯 Volte ao quarto e procure a senha.' + dicaTxt;
+        return '🎯 Três portas! Explore a casa: a cozinha fica por aqui... e quem está no banheiro? 🤔';
+      case 'banheiro':
+        return s.dica ? '🧙 A bruxa já deu a dica:' + dicaTxt.replace(' 🧙 Dica da bruxa:', '') : '🧙 Uma bruxa no banheiro?! Fale com ela.';
+      case 'cozinha':
+        return s.senhaFound ? `💧 Digite a senha ${s.senha} no bebedor!` : '🔐 O bebedor pede uma senha de 3 dígitos... onde será que ela está?';
+    }
+    return '';
+  }
+  const refreshObjective = () => { $('#objective').textContent = objetivo(); };
 
   // Monta as cenas uma única vez
   for (const [name, markup] of Object.entries(SCENE_SVG)) {
@@ -277,26 +406,26 @@
     '    pularJanela("quarto")',
     '  fimse',
     '  se portaSala.trancada entao',
-    '    pularJanela("sala")',
+    '    chave <- procurar("tapete")',
+    '    abrir(portaSala, chave)',
     '  fimse',
-    '  porta <- escolherPorta()',
-    '  se porta = "Quarto" entao',
-    '    local <- "cozinha"',
-    '    beberAgua()',
-    '  senao',
-    '    local <- "quarto"',
-    '    voltarAoInicio()  // volta p/ linha 3',
-    '  fimse',
+    '  dica <- falarCom("bruxa")',
+    '  senha <- procurar(dica)',
+    '  local <- "cozinha"',
+    '  repita',
+    '    tentativa <- digitar()',
+    '  ate tentativa = senha',
+    '  beberAgua()',
     'fim',
   ];
-  const L = { // atalhos para as linhas
-    inicio: 1, local: 2, ifQuarto: 3, pulaQuarto: 4, ifSala: 6, pulaSala: 7,
-    escolher: 9, ifPorta: 10, cozinha: 11, beber: 12, senao: 13, volta: 14, voltaInicio: 15, fim: 17,
+  const L = {
+    inicio: 1, local: 2, ifQuarto: 3, pulaQuarto: 4, ifSala: 6, chave: 7, abrir: 8,
+    dica: 10, senha: 11, cozinha: 12, repita: 13, digitar: 14, ate: 15, beber: 16, fim: 17,
   };
 
   function highlightCode(src) {
     const esc = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return esc.replace(/("[^"]*")|(\/\/.*$)|(&lt;-)|\b(algoritmo|inicio|fimse|fim|senao|se|entao)\b|(\w+)(?=\()/g,
+    return esc.replace(/("[^"]*")|(\/\/.*$)|(&lt;-)|\b(algoritmo|inicio|fimse|fim|senao|se|entao|repita|ate)\b|(\w+)(?=\()/g,
       (m, str, cm, op, kw, fn) => {
         if (str) return `<span class="str">${str}</span>`;
         if (cm) return `<span class="cm">${cm}</span>`;
@@ -307,11 +436,8 @@
       });
   }
   const codeEl = $('#code');
-  codeEl.innerHTML = CODE.map((line, i) => {
-    let html = highlightCode(line);
-    if (i === L.ifPorta) html += '<span class="cm trick">  // a placa mente! 😏</span>';
-    return `<li data-l="${i}"><span class="ln">${i + 1}</span><code>${html}</code><span class="badge"></span></li>`;
-  }).join('');
+  codeEl.innerHTML = CODE.map((line, i) =>
+    `<li data-l="${i}"><span class="ln">${i + 1}</span><code>${highlightCode(line)}</code><span class="badge"></span></li>`).join('');
   const lines = [...codeEl.children];
 
   function hl(i) {
@@ -326,28 +452,20 @@
   function resetCode() {
     lines.forEach((li) => { li.classList.remove('active', 'ran'); badge(+li.dataset.l, '', ''); });
   }
-  function revealTrick() { codeEl.querySelector('.trick').classList.add('reveal'); }
 
-  // Variáveis
   function setVar(id, val) {
-    const el = $(id);
-    if (el.textContent === String(val)) return;
-    el.textContent = val;
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-  }
-  function syncVars(localName) {
-    if (localName) setVar('#vLocal', `"${localName}"`);
-    setVar('#vVoltas', state.voltas);
-    setVar('#vAcoes', state.acoes);
+    const e = $(id);
+    if (e.textContent === String(val)) return;
+    e.textContent = val;
+    e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash');
   }
 
-  // Log de execução
   const logEl = $('#log');
   function log(txt, kind = '') {
     const li = document.createElement('li');
     li.className = kind; li.innerHTML = txt;
     logEl.prepend(li);
-    while (logEl.children.length > 30) logEl.lastChild.remove();
+    while (logEl.children.length > 40) logEl.lastChild.remove();
   }
 
   // =========================================================
@@ -369,12 +487,15 @@
     }
     return {
       click() { tone(700, 0.05, 'square', 0.04); },
+      key() { tone(880, 0.05, 'square', 0.04); },
       locked() { tone(150, 0.12, 'square', 0.07); tone(120, 0.16, 'square', 0.07, 0, 0.14); },
+      nada() { tone(220, 0.15, 'triangle', 0.08, 0.7); },
       open() { tone(260, 0.3, 'triangle', 0.08, 1.8); },
       jump() { tone(240, 0.38, 'sine', 0.14, 3); },
       land() { tone(110, 0.14, 'sine', 0.18, 0.5); },
-      wrong() { [523, 415, 330, 247].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.05, 0, i * 0.17)); },
-      good() { [660, 880].forEach((f, i) => tone(f, 0.16, 'triangle', 0.1, 0, i * 0.1)); },
+      wrong() { [330, 247].forEach((f, i) => tone(f, 0.2, 'sawtooth', 0.06, 0, i * 0.15)); },
+      good() { [660, 880, 1175].forEach((f, i) => tone(f, 0.16, 'triangle', 0.1, 0, i * 0.1)); },
+      magic() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, 'sine', 0.07, 1.02, i * 0.09)); },
       drink() { for (let i = 0; i < 7; i++) tone(380 + Math.random() * 500, 0.08, 'sine', 0.08, 1.6, i * 0.13); },
       win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.26, 'triangle', 0.11, 0, i * 0.12)); },
       toggle() { muted = !muted; return muted; },
@@ -403,51 +524,47 @@
   }
   const pct = (v, total) => (v / total) * 100 + '%';
 
-  // Balão de fala
-  let bubbleTimer = null;
-  function say(text, ms = 2600) {
+  // Balão de fala (do robô ou da bruxa)
+  let bubbleTimer = null, bubbleAnchor = null;
+  function say(text, ms = 2600, anchor = null, waitAll = false) {
     clearTimeout(bubbleTimer);
+    bubbleAnchor = anchor;
     bubble.innerHTML = text;
+    bubble.classList.toggle('witch', !!anchor);
     bubble.classList.add('show');
     positionBubble();
     bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms);
-    return sleep(Math.min(ms, 1400));
+    return sleep(waitAll ? ms : Math.min(ms, 1400));
   }
   function positionBubble() {
-    const x = clamp(state.x, 240, 720);
-    bubble.style.left = pct(x, W);
+    if (bubbleAnchor) {
+      bubble.style.left = pct(clamp(bubbleAnchor.x, 240, 720), W);
+      bubble.style.top = pct(bubbleAnchor.top, H);
+      return;
+    }
+    bubble.style.left = pct(clamp(state.x, 240, 720), W);
     bubble.style.top = pct(FLOOR + state.y - 190 * state.scale, H);
   }
+  const WITCH = { x: 700, top: 186 };
 
-  // Tooltip
   function showTip(id, withKey) {
     const hs = SCENES[state.scene].hotspots[id];
     if (!hs) return;
-    tip.innerHTML = hs.label + (withKey ? ' <kbd>Espaço</kbd>' : '');
-    tip.style.left = pct(hs.x, W);
+    tip.innerHTML = labelOf(hs) + (withKey ? ' <kbd>Espaço</kbd>' : '');
+    tip.style.left = pct(clamp(hs.x, 150, 810), W);
     tip.style.top = pct(hs.tipY, H);
     tip.classList.add('show');
   }
   function hideTip() { tip.classList.remove('show'); }
 
-  // Banner grande
-  async function showBanner(html, ms = 2200) {
-    banner.innerHTML = html;
-    banner.classList.add('show');
-    await sleep(ms);
-    banner.classList.remove('show');
-    await sleep(300);
-  }
-
-  // Transição entre cômodos
   async function fadeTo(sceneName, label) {
     fadeEl.querySelector('span').textContent = label || SCENES[sceneName].nome;
     fadeEl.classList.add('show');
-    await sleep(650);
+    await sleep(600);
     showScene(sceneName);
-    await sleep(450);
+    await sleep(400);
     fadeEl.classList.remove('show');
-    await sleep(300);
+    await sleep(250);
   }
 
   function showScene(name) {
@@ -457,78 +574,172 @@
     state.x = SCENES[name].start;
     state.y = 0; state.scale = 1; state.opacity = 1;
     $('#hudRoom').textContent = '📍 ' + SCENES[name].nome;
-    let obj = SCENES[name].objetivo;
-    if (name === 'sala' && state.voltas > 0) obj = '🎯 Escolha a porta que leva até a cozinha... lembre-se do que aconteceu antes! 😉';
-    $('#objective').textContent = obj;
+    setVar('#vLocal', `"${name}"`);
+    if (state.near && el(state.near)) el(state.near).classList.remove('near');
+    state.near = null;
+    refreshObjective();
     hideTip();
   }
 
-  function el(id) { return document.getElementById(id); }
-  function flashEl(id, cls) {
+  function restartAnim(id, cls, ms) {
     const e = el(id); if (!e) return;
     e.classList.remove(cls); void e.getBBox(); e.classList.add(cls);
-    setTimeout(() => e.classList.remove(cls), 3200);
+    setTimeout(() => e.classList.remove(cls), ms);
   }
+  const shake = (id) => restartAnim(id, 'shake', 600);
+  const glow = (id) => restartAnim(id, 'hint-glow', 3200);
+
+  function showItem(id) { el(id).classList.add('show'); }
 
   // =========================================================
-  //  AÇÕES DO JOGO (a "lógica" acontecendo)
+  //  AÇÕES DO JOGO
   // =========================================================
-  async function lockedDoor(id) {
-    const isQuarto = id === 'portaQuarto';
-    const line = isQuarto ? L.ifQuarto : L.ifSala;
-    hl(line); badge(line, 'trancada = verdadeiro ✔', 't');
-    sfx.locked();
-    el(id).classList.remove('shake'); void el(id).getBBox(); el(id).classList.add('shake');
-    setTimeout(() => el(id).classList.remove('shake'), 600);
-    log(`🚪 Tentou a <b>porta ${isQuarto ? 'do quarto' : 'da sala'}</b>: trancada!`, 'bad');
-    if (isQuarto) state.triedQuarto = true; else state.triedSala = true;
-    await say(isQuarto ? 'Trancada! 🔒 Preciso de outra saída...' : 'Essa também está trancada! 🔒');
-    flashEl(isQuarto ? 'janelaQuarto' : 'janelaSala', 'hint-glow');
+
+  // --- Quarto ---
+  async function lockedQuarto() {
+    hl(L.ifQuarto); badge(L.ifQuarto, 'trancada = verdadeiro ✔', 't');
+    sfx.locked(); shake('portaQuarto');
+    log('🚪 Tentou a <b>porta do quarto</b>: trancada!', 'bad');
+    await say('Trancada! 🔒 Preciso de outra saída...');
+    glow('janelaQuarto');
   }
 
-  async function jumpWindow(from) {
-    const isQuarto = from === 'quarto';
-    const condLine = isQuarto ? L.ifQuarto : L.ifSala;
-    const jumpLine = isQuarto ? L.pulaQuarto : L.pulaSala;
-    hl(condLine); badge(condLine, 'trancada = verdadeiro ✔', 't');
-    await sleep(350);
-    hl(jumpLine);
-    const winId = isQuarto ? 'janelaQuarto' : 'janelaSala';
-    const winCenter = isQuarto ? 770 : 725;
-    const sillY = isQuarto ? 286 : 326;
-
+  async function jumpWindow() {
+    hl(L.ifQuarto); badge(L.ifQuarto, 'trancada = verdadeiro ✔', 't');
+    await sleep(300);
+    hl(L.pulaQuarto);
     state.facing = 1;
-    el(winId).classList.add('open'); sfx.open();
+    el('janelaQuarto').classList.add('open'); sfx.open();
     await sleep(450);
-    // agacha
     await tween(160, (t) => { state.squash = t; });
     sfx.jump();
-    const x0 = state.x, y1 = sillY - FLOOR;
+    const x0 = state.x, y1 = 286 - FLOOR;
     await tween(620, (t) => {
       state.squash = 0;
-      state.x = x0 + (winCenter - x0) * t;
+      state.x = x0 + (770 - x0) * t;
       state.y = y1 * t - Math.sin(Math.PI * t) * 90;
     }, easeInOut);
     await tween(320, (t) => { state.scale = 1 - 0.55 * t; state.opacity = 1 - t; state.y = y1 - 25 * t; });
-    log(`🪟 Pulou a <b>janela ${isQuarto ? 'do quarto' : 'da sala'}</b>`, 'warn');
+    log('🪟 Pulou a <b>janela do quarto</b>', 'warn');
+    state.saiuQuarto = true;
+    await fadeTo('fora', '🌳 Lado de fora');
+    hl(L.ifSala);
+    await appearFrom(125, 300 - FLOOR, 160);
+    if (!state.salaAberta) await say('Ufa, saí do quarto! Agora preciso entrar na sala. 🏠');
+  }
 
-    if (isQuarto) {
-      await fadeTo('fora', '🌳 Lado de fora');
-      setVar('#vLocal', '"fora"');
-      hl(L.ifSala);
-      await appearFrom(125, 300 - FLOOR, 160);
-      await say('Ufa! Saí do quarto! Agora preciso entrar na sala. 🏠');
+  async function searchSpot(id) {
+    const s = SPOTS[id];
+    hl(L.senha);
+    shake(id);
+    if (id === state.spot && !state.senhaFound) {
+      state.senhaFound = true;
+      const b = el('bilhete');
+      b.setAttribute('transform', `translate(${s.note[0]},${s.note[1]})`);
+      b.style.display = '';
+      sfx.good();
+      setVar('#vSenha', `"${state.senha}"`);
+      badge(L.senha, `senha = ${state.senha} ✔`, 't');
+      $('#noteCode').textContent = state.senha;
+      noteEl.classList.add('show');
+      $('#invPassCode').textContent = state.senha;
+      showItem('invPass');
+      log(`📝 Achou um bilhete no(a) <b>${s.nome}</b>: senha <b>${state.senha}</b>`, 'good');
+      await sleep(2600);
+      noteEl.classList.remove('show');
+      await say('Achei a senha! 📝 Agora é só ir até a cozinha!', 2600);
+      refreshObjective();
+    } else if (id === state.spot) {
+      await say('Já peguei o bilhete daqui! 📝');
     } else {
-      await fadeTo('sala', '🛋️ Sala');
-      setVar('#vLocal', '"sala"');
-      hl(L.escolher);
-      await appearFrom(850, 290 - FLOOR, 820);
-      state.facing = -1;
-      await say(state.voltas > 0 ? 'De novo essas duas portas... 🤔' : 'Duas portas! Qual delas vai para a cozinha? 🤔', 3000);
+      sfx.nada();
+      log(`🔍 Procurou no(a) <b>${s.nome}</b>: nada`);
+      await say(['Nada aqui... 🤔', 'Hmm, vazio. 🧐', 'Não está aqui... 🙃'][(Math.random() * 3) | 0]);
     }
   }
 
-  // Robô "entra" na cena pulando de uma janela
+  // --- Lado de fora ---
+  async function salaDoor() {
+    if (state.salaAberta) {
+      return goThroughDoor('portaSala', 'sala', '🛋️ Sala', 885, 'portaEntrada');
+    }
+    hl(L.ifSala); badge(L.ifSala, 'trancada = verdadeiro ✔', 't');
+    if (!state.hasKey) {
+      sfx.locked(); shake('portaSala');
+      log('🚪 Tentou a <b>porta da sala</b>: trancada!', 'bad');
+      await say('Trancada! 🔒 Será que tem uma chave escondida por aqui?', 2800);
+      glow('tapeteSala');
+      return;
+    }
+    await sleep(300);
+    hl(L.abrir);
+    sfx.key();
+    el('portaSala').classList.add('unlocked');
+    state.salaAberta = true;
+    log('🔓 Abriu a <b>porta da sala</b> com a chave', 'good');
+    await say('Click! 🔓 Abriu!', 1200);
+    await goThroughDoor('portaSala', 'sala', '🛋️ Sala', 885, 'portaEntrada');
+    await say('Três portas! A cozinha é por aqui... mas quem será que está no banheiro? 🤔', 3200);
+  }
+
+  async function liftMat() {
+    state.facing = 1;
+    if (state.hasKey) { await say('Só tem poeira aqui agora. 🧹'); return; }
+    hl(L.chave);
+    el('mat').classList.add('lifted');
+    await sleep(450);
+    const chave = el('chave');
+    chave.setAttribute('opacity', 1);
+    sfx.good();
+    await sleep(650);
+    // a chave "voa" para o robô
+    await tween(450, (t) => {
+      chave.setAttribute('transform', `translate(${(state.x - 424) * t},${-90 * t})`);
+      chave.setAttribute('opacity', 1 - t * 0.9);
+    }, easeInOut);
+    chave.setAttribute('opacity', 0);
+    el('mat').classList.remove('lifted');
+    state.hasKey = true;
+    setVar('#vChave', 'verdadeiro');
+    badge(L.chave, 'chave encontrada ✔', 't');
+    showItem('invKey');
+    log('🔑 Achou a <b>chave</b> embaixo do tapete!', 'good');
+    refreshObjective();
+    await say('Uma chave embaixo do tapete! 🔑', 2400);
+    glow('portaSala');
+  }
+
+  async function closedWindow() {
+    sfx.locked(); shake('janelaSala');
+    log('🪟 <b>Janela da sala</b>: fechada por dentro', 'bad');
+    await say('Essa janela está fechada por dentro! 🔒', 2400);
+  }
+
+  // --- Portas entre cômodos ---
+  async function goThroughDoor(doorId, toScene, label, arriveX, arriveDoorId) {
+    el(doorId).classList.add('open'); sfx.open();
+    await sleep(450);
+    state.facing = 1;
+    await tween(330, (t) => { state.scale = 1 - 0.18 * t; state.opacity = 1 - t; state.y = -6 * t; });
+    if (toScene === 'quarto') {
+      state.quartoAberto = true;
+      el('portaQuarto').classList.add('unlocked');
+    }
+    await fadeTo(toScene, label);
+    el(doorId).classList.remove('open');
+    state.x = arriveX; state.opacity = 0; state.scale = 0.85;
+    if (arriveDoorId) el(arriveDoorId).classList.add('open');
+    await tween(380, (t) => { state.opacity = t; state.scale = 0.85 + 0.15 * t; state.y = 0; });
+    if (arriveDoorId) setTimeout(() => el(arriveDoorId).classList.remove('open'), 250);
+    log(`🚶 Foi para: <b>${SCENES[toScene].nome}</b>`);
+    if (toScene === 'cozinha') { hl(L.cozinha); if (!state.senhaFound) say('Cheguei na cozinha! O bebedor está ali. 💧'); }
+    if (toScene === 'banheiro' && !state.dica) {
+      state.facing = 1;
+      await say('Uma BRUXA no banheiro?! 😱', 2000);
+    }
+    if (toScene === 'quarto' && state.dica && !state.senhaFound) await say('A bruxa disse: ' + SPOTS[state.spot].enigma, 3000);
+  }
+
   async function appearFrom(x0, y0, xEnd) {
     state.x = x0; state.y = y0; state.scale = 0.5; state.opacity = 0;
     state.facing = xEnd >= x0 ? 1 : -1;
@@ -537,77 +748,106 @@
       state.scale = 0.5 + 0.5 * t;
       state.x = x0 + (xEnd - x0) * t;
       state.y = y0 * (1 - t) - Math.sin(Math.PI * t) * 60;
-    }, (t) => t);
+    });
     state.y = 0; state.scale = 1; state.opacity = 1;
     sfx.land();
     await tween(180, (t) => { state.squash = Math.sin(Math.PI * t); });
     state.squash = 0;
   }
 
-  async function chooseDoor(label) {
-    // label = o que está ESCRITO na placa
-    const doorId = label === 'Quarto' ? 'portaA' : 'portaB';
-    const center = label === 'Quarto' ? 285 : 585;
-    hl(L.escolher);
-    setVar('#vPorta', `"${label}"`);
-    log(`👉 Escolheu a porta com a placa <b>"${label.toUpperCase()}"</b>`);
-    await sleep(500);
-    hl(L.ifPorta);
-    const ok = label === 'Quarto';
-    badge(L.ifPorta, ok ? 'verdadeiro ✔' : 'falso ✘', ok ? 't' : 'f');
-    await sleep(450);
-
-    el(doorId).classList.add('open'); sfx.open();
-    await sleep(500);
-    // entra pela porta
+  // --- Banheiro: a bruxa ---
+  async function talkWitch() {
     state.facing = 1;
-    await tween(380, (t) => { state.x = center + 0 * t; state.scale = 1 - 0.18 * t; state.opacity = 1 - t; state.y = -6 * t; });
-
-    if (ok) {
-      hl(L.cozinha);
-      await fadeTo('cozinha', '🍳 ???');
-      el('portaA').classList.remove('open');
-      setVar('#vLocal', '"cozinha"');
-      revealTrick();
-      state.x = 90; state.opacity = 0; state.scale = 0.85;
-      await tween(500, (t) => { state.opacity = t; state.scale = 0.85 + 0.15 * t; state.x = 90 + 80 * t; });
-      sfx.good();
-      log('😮 A placa dizia <b>QUARTO</b>... mas é a <b>COZINHA</b>!', 'good');
-      await say('Ué?! A placa dizia QUARTO... mas aqui é a COZINHA! 😄', 3200);
-      hl(L.beber);
+    hl(L.dica);
+    const s = SPOTS[state.spot];
+    sfx.magic();
+    if (!state.dica) {
+      await say('Hihihi! Um robozinho com sede, é? 🧙‍♀️', 2400, WITCH, true);
+      await say('O bebedor da cozinha só libera água com uma <b>senha de 3 dígitos</b>...', 3200, WITCH, true);
+      await say(`Ela está escondida no seu <b>quarto</b>: <i>${s.enigma}</i>`, 4200, WITCH, true);
+      state.dica = s.nome;
+      setVar('#vDica', `"${s.nome}"`);
+      badge(L.dica, 'dica recebida ✔', 't');
+      log(`🧙 A bruxa deu a dica: <i>${s.enigma}</i>`, 'warn');
+      refreshObjective();
+      await say('Obrigado, bruxa! Vou procurar no quarto! 🙏', 2200);
     } else {
-      sfx.wrong();
-      hl(L.senao);
-      revealTrick();
-      await showBanner('PEGADINHA! 😜<small>A porta "COZINHA" leva ao QUARTO!</small>', 2300);
-      hl(L.volta);
-      await sleep(350);
-      hl(L.voltaInicio);
-      state.voltas++;
-      $('#hudVoltas').textContent = `↺ ${state.voltas} ${state.voltas === 1 ? 'volta' : 'voltas'}`;
-      $('#hudVoltas').classList.remove('pulse'); void $('#hudVoltas').offsetWidth; $('#hudVoltas').classList.add('pulse');
-      log(`↺ Voltou para o <b>início</b> (volta nº ${state.voltas})`, 'bad');
-      await sleep(400);
-      // reinicia o "programa": fecha as janelas, volta ao quarto
-      ['janelaQuarto', 'janelaSala'].forEach((id) => el(id).classList.remove('open'));
-      await fadeTo('quarto', '🛏️ De volta ao Quarto...');
-      ['portaA', 'portaB'].forEach((id) => el(id).classList.remove('open'));
-      resetCode();
-      hl(L.local);
-      setVar('#vLocal', '"quarto"'); setVar('#vPorta', 'nulo'); syncVars();
-      state.opacity = 0;
-      await tween(400, (t) => { state.opacity = t; });
-      await say('Nãão! De volta ao quarto... Lá vou eu pela janela de novo! 😩', 3200);
-      flashEl('janelaQuarto', 'hint-glow');
+      await say(`De novo? Hihihi... <i>${s.enigma}</i>`, 3200, WITCH, true);
     }
   }
+
+  // --- Cozinha: bebedor com senha ---
+  async function useBebedor() {
+    state.facing = 1;
+    hl(L.repita);
+    if (!state.senhaFound) await say('Hmm, pede uma senha de 3 dígitos... 🤔', 1800);
+    const ok = await openKeypad();
+    if (ok) await drinkWater();
+    else if (!state.senhaFound) await say('Preciso descobrir essa senha... alguém na casa deve saber! 🕵️', 2800);
+  }
+
+  // Teclado numérico
+  const kp = { digits: [], resolve: null };
+  const kpGrid = $('#kpGrid'), kpDisp = $('#kpDisplay'), kpMsg = $('#kpMsg');
+  kpGrid.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✔']
+    .map((k) => `<button type="button" data-k="${k}" class="${k === '✔' ? 'ok' : ''}">${k}</button>`).join('');
+  function kpRender() {
+    [...kpDisp.children].forEach((sp, i) => (sp.textContent = kp.digits[i] ?? ''));
+  }
+  function openKeypad() {
+    kp.digits = []; kpRender();
+    kpDisp.className = 'kp-display';
+    kpMsg.className = ''; kpMsg.textContent = 'Digite a senha de 3 dígitos';
+    $('#keypad').classList.add('show');
+    state.keypadOpen = true;
+    hl(L.digitar);
+    return new Promise((r) => (kp.resolve = r));
+  }
+  function closeKeypad(result) {
+    $('#keypad').classList.remove('show');
+    state.keypadOpen = false;
+    const r = kp.resolve; kp.resolve = null; r && r(result);
+  }
+  async function kpPress(k) {
+    if (!state.keypadOpen || kpDisp.classList.contains('ok')) return;
+    if (/^\d$/.test(k)) { if (kp.digits.length < 3) { kp.digits.push(k); sfx.key(); } kpDisp.className = 'kp-display'; }
+    else if (k === '⌫') { kp.digits.pop(); sfx.click(); }
+    else if (k === '✔') {
+      if (kp.digits.length < 3) { kpMsg.className = 'bad'; kpMsg.textContent = 'A senha tem 3 dígitos!'; return; }
+      const tentativa = kp.digits.join('');
+      state.tentativas++;
+      setVar('#vTent', `"${tentativa}"`);
+      hl(L.ate);
+      if (tentativa === state.senha) {
+        badge(L.ate, 'verdadeiro ✔', 't');
+        kpDisp.className = 'kp-display ok';
+        kpMsg.className = 'good'; kpMsg.textContent = 'Senha correta! 💧';
+        el('led').setAttribute('fill', '#66bb6a');
+        sfx.good();
+        log(`✅ Digitou <b>${tentativa}</b>: senha correta!`, 'good');
+        await sleep(900);
+        closeKeypad(true);
+      } else {
+        badge(L.ate, 'falso ✘ → repita', 'f');
+        kpDisp.className = 'kp-display err';
+        kpMsg.className = 'bad'; kpMsg.textContent = 'Senha incorreta! Tente de novo.';
+        sfx.wrong();
+        log(`❌ Digitou <b>${tentativa}</b>: senha errada`, 'bad');
+        await sleep(700);
+        kp.digits = []; kpRender();
+        hl(L.digitar);
+      }
+    }
+    kpRender();
+  }
+  kpGrid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) kpPress(b.dataset.k); });
+  $('#kpClose').addEventListener('click', () => closeKeypad(false));
 
   async function drinkWater() {
     hl(L.beber);
     state.facing = 1;
     const copo = el('copo'), agua = el('aguaCopo');
-    // copo vai até a "boca" do robô
-    const gx0 = 760, gy0 = 296;
+    const gx0 = 762, gy0 = 296;
     const gx1 = state.x + 26, gy1 = FLOOR - 128;
     state.drinking = true;
     armF.setAttribute('transform', 'rotate(-70 40 -84)');
@@ -624,7 +864,6 @@
     state.drinking = false;
     log('💧 <b>Bebeu água!</b> Missão cumprida!', 'good');
     hl(L.fim);
-    // pulinhos de alegria
     for (let i = 0; i < 2; i++) await tween(380, (t) => { state.y = -Math.sin(Math.PI * t) * 50; });
     state.y = 0;
     await say('Ahhh! Que água geladinha! 💧😋', 2000);
@@ -642,15 +881,14 @@
     sfx.win();
     confetti();
     $('#stTime').textContent = fmtTime(state.tEnd - state.t0);
-    $('#stVoltas').textContent = state.voltas;
     $('#stAcoes').textContent = state.acoes;
-    $('#winMsg').innerHTML = state.voltas === 0
-      ? 'De primeira! Você <b>desconfiou da placa</b>? 🕵️ Muito bem!'
-      : `O robô caiu na pegadinha <b>${state.voltas}x</b> 😜 — mas no fim a lógica venceu!`;
+    $('#stTent').textContent = state.tentativas;
+    $('#winMsg').innerHTML = state.tentativas === 1
+      ? 'O robozinho acertou a senha <b>de primeira</b> e matou a sede! 🎯'
+      : `O robozinho acertou a senha na <b>${state.tentativas}ª tentativa</b> e matou a sede! 💪`;
     setTimeout(() => $('#win').classList.add('show'), 900);
   }
 
-  // Confete de gotinhas
   function confetti() {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('id', 'confetti');
@@ -688,7 +926,7 @@
     state.busy = true;
     hideTip();
     sfx.click();
-    state.acoes++; syncVars();
+    state.acoes++; setVar('#vAcoes', state.acoes);
     try {
       await walkTo(hs.x);
       await hs.act();
@@ -707,8 +945,7 @@
     const hsEl = e.target.closest('[data-hs]');
     if (hsEl && hsEl.dataset.hs) { interact(hsEl.dataset.hs); return; }
     if (state.busy || !state.started || state.won) return;
-    const p = svgPoint(e);
-    state.target = clamp(p.x, MINX, MAXX); state.onArrive = null;
+    state.target = clamp(svgPoint(e).x, MINX, MAXX); state.onArrive = null;
   });
   svg.addEventListener('mouseover', (e) => {
     const hsEl = e.target.closest('[data-hs]');
@@ -716,16 +953,24 @@
   });
   svg.addEventListener('mouseout', (e) => {
     const hsEl = e.target.closest('[data-hs]');
-    if (hsEl && !(e.relatedTarget && hsEl.contains(e.relatedTarget))) { if (!state.near) hideTip(); }
+    if (hsEl && !(e.relatedTarget && hsEl.contains(e.relatedTarget)) && !state.near) hideTip();
   });
 
   window.addEventListener('keydown', (e) => {
     const k = e.key;
+    if (state.keypadOpen) {
+      if (/^\d$/.test(k)) kpPress(k);
+      else if (k === 'Backspace') kpPress('⌫');
+      else if (k === 'Enter') kpPress('✔');
+      else if (k === 'Escape') closeKeypad(false);
+      e.preventDefault();
+      return;
+    }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'Enter'].includes(k) && state.started) e.preventDefault();
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') state.keys.left = true;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') state.keys.right = true;
     if ((k === ' ' || k === 'Enter' || k === 'ArrowUp' || k === 'w' || k === 'W') && !e.repeat) {
-      if (!state.started) { if ($('#intro').classList.contains('show')) startGame(); return; }
+      if (!state.started) { if ($('#intro').classList.contains('show')) { e.preventDefault(); startGame(); } return; }
       if (state.near) interact(state.near);
     }
   });
@@ -756,7 +1001,6 @@
       if (dir) { state.x = clamp(state.x + dir * SPEED * dt, MINX, MAXX); state.facing = dir; moving = true; }
     }
 
-    // animação de andar
     if (moving) state.walkT += dt * 11; else state.walkT = 0;
     const s = Math.sin(state.walkT);
     const bob = moving ? -Math.abs(s) * 5 : Math.sin(now / 500) * 1.5;
@@ -773,7 +1017,6 @@
         armB.removeAttribute('transform');
       }
     }
-    // piscar
     blinkT += dt;
     const blink = blinkT % 3.4 > 3.25 ? 0.15 : 1;
     rEyes.setAttribute('transform', `translate(0,-126) scale(1,${blink}) translate(0,126)`);
@@ -784,10 +1027,10 @@
 
     if (bubble.classList.contains('show')) positionBubble();
 
-    // hotspot próximo (teclado)
+    // hotspot mais próximo (para o teclado)
     let near = null;
     if (!state.busy && state.started && !state.won) {
-      let best = 75;
+      let best = 60;
       for (const [id, hs] of Object.entries(SCENES[state.scene].hotspots)) {
         const d = Math.abs(hs.x - state.x);
         if (d < best) { best = d; near = id; }
@@ -799,9 +1042,7 @@
       if (near) { el(near).classList.add('near'); showTip(near, true); } else hideTip();
     }
 
-    // cronômetro
     if (state.started && !state.won) $('#hudTime').textContent = '⏱ ' + fmtTime(now - state.t0);
-
     requestAnimationFrame(loop);
   }
 
@@ -809,21 +1050,34 @@
   //  INÍCIO / REINÍCIO
   // =========================================================
   function resetAll() {
-    state.voltas = 0; state.acoes = 0; state.won = false;
-    state.triedQuarto = state.triedSala = false;
-    ['janelaQuarto', 'janelaSala'].forEach((id) => el(id).classList.remove('open'));
-    ['portaA', 'portaB'].forEach((id) => el(id).classList.remove('open'));
-    const copo = el('copo'); copo.setAttribute('transform', 'translate(760,296)');
+    Object.assign(state, {
+      acoes: 0, tentativas: 0, won: false, drinking: false,
+      saiuQuarto: false, hasKey: false, salaAberta: false, quartoAberto: false,
+      dica: null, senhaFound: false, keypadOpen: false,
+    });
+    // sorteia a senha e o esconderijo a cada partida
+    state.senha = String(100 + Math.floor(Math.random() * 900));
+    const ids = Object.keys(SPOTS);
+    state.spot = ids[Math.floor(Math.random() * ids.length)];
+
+    $('#keypad').classList.remove('show');
+    document.querySelectorAll('.door.open, .win.open').forEach((e) => { if (!e.id.endsWith('Fora')) e.classList.remove('open'); });
+    document.querySelectorAll('.unlocked').forEach((e) => e.classList.remove('unlocked'));
+    el('bilhete').style.display = 'none';
+    el('chave').setAttribute('opacity', 0); el('chave').removeAttribute('transform');
+    el('mat').classList.remove('lifted');
+    el('copo').setAttribute('transform', 'translate(762,296)');
     el('aguaCopo').setAttribute('y', 8);
+    el('led').setAttribute('fill', '#ef5350');
     armF.removeAttribute('transform');
-    codeEl.querySelector('.trick').classList.remove('reveal');
+    ['invKey', 'invPass'].forEach((id) => el(id).classList.remove('show'));
+    noteEl.classList.remove('show');
     resetCode();
     logEl.innerHTML = '';
-    setVar('#vPorta', 'nulo');
-    syncVars('quarto');
-    $('#hudVoltas').textContent = '↺ 0 voltas';
+    setVar('#vChave', 'falso'); setVar('#vDica', 'nulo'); setVar('#vSenha', 'nulo');
+    setVar('#vTent', 'nulo'); setVar('#vAcoes', 0);
     $('#hudTime').textContent = '⏱ 00:00';
-    const c = document.getElementById('confetti'); if (c) c.remove();
+    const c = el('confetti'); if (c) c.remove();
     showScene('quarto');
     state.facing = 1;
     hl(null);
@@ -848,7 +1102,8 @@
   $('#btnStart').addEventListener('click', startGame);
   $('#btnAgain').addEventListener('click', startGame);
   $('#btnRestart').addEventListener('click', () => {
-    if (state.busy && state.started && !state.won) return;
+    if (state.busy && state.started && !state.won && !state.keypadOpen) return;
+    if (state.keypadOpen) closeKeypad(false);
     startGame();
   });
   $('#btnSound').addEventListener('click', (e) => {
@@ -861,7 +1116,6 @@
   });
 
   window.__estado = state; // útil para depurar no console
-  // estado inicial (por trás da tela de introdução)
   showScene('quarto');
   requestAnimationFrame(loop);
 })();

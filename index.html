@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Missão Água · Lógica de Programação</title>
+<meta name="claude:search" content="Joguinho em português para ensinar lógica de programação: um robozinho precisa sair do quarto pela janela, entrar na sala pela janela e escolher entre duas portas com placas trocadas para chegar à cozinha e beber água. Ao lado, um painel mostra o pseudocódigo em Portugol executando linha a linha, as variáveis e o histórico. Estilo cartoon colorido, tipo point-and-click.">
+<style>:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}</style>
 <meta name="description" content="Joguinho para apresentar lógica de programação: ajude o robozinho a chegar na cozinha para beber água.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +47,8 @@
           <pattern id="stripes" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="16" height="40" fill="#fff"/></pattern>
           <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="3" fill="#ffb74d"/></pattern>
           <pattern id="tiles" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fafafa"/><rect width="40" height="40" fill="none" stroke="#b2dfdb" stroke-width="2"/></pattern>
+          <pattern id="tilesBlue" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#ffffff"/><rect width="40" height="40" fill="none" stroke="#81d4fa" stroke-width="2"/></pattern>
+          <pattern id="checkerBlue" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#e3f2fd"/><rect width="40" height="40" fill="#90caf9"/><rect x="40" y="40" width="40" height="40" fill="#90caf9"/></pattern>
           <pattern id="checker" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#eceff1"/><rect width="40" height="40" fill="#90a4ae"/><rect x="40" y="40" width="40" height="40" fill="#90a4ae"/></pattern>
           <pattern id="siding" width="10" height="26" patternUnits="userSpaceOnUse"><rect width="10" height="26" fill="#ffcc80"/><rect y="23" width="10" height="3" fill="#f2ab5c"/></pattern>
           <clipPath id="copoClip"><path d="M0 0L26 0L22 34L4 34Z"/></clipPath>
@@ -86,13 +90,17 @@
       <!-- HUD -->
       <div class="hud">
         <span class="chip" id="hudRoom">📍 Quarto</span>
-        <span class="chip" id="hudVoltas" title="Quantas vezes voltou ao início">↺ 0 voltas</span>
         <span class="chip" id="hudTime">⏱ 00:00</span>
+      </div>
+      <div class="hud inv">
+        <span class="chip item" id="invKey">🔑 Chave</span>
+        <span class="chip item" id="invPass">📝 Senha: <b id="invPassCode">---</b></span>
       </div>
 
       <div class="bubble" id="bubble"></div>
       <div class="tip" id="tip"></div>
       <div class="banner" id="banner"></div>
+      <div class="note" id="note"><small>📝 Bilhete encontrado!</small><b id="noteCode">000</b><span>senha do bebedor</span></div>
       <div class="fade" id="fade"><span></span></div>
 
       <!-- Intro -->
@@ -101,13 +109,24 @@
           <div class="big-emoji">🤖💧</div>
           <h2>Missão: Beber Água</h2>
           <p>O robozinho acordou com <b>muita sede</b> e precisa chegar até a <b>cozinha</b>.</p>
-          <p>Mas a casa está cheia de obstáculos... e talvez de <b>pegadinhas</b>! 😏</p>
+          <p>Mas as portas estão trancadas, o bebedor pede uma <b>senha</b>... e dizem que tem uma <b>bruxa</b> no banheiro! 🧙‍♀️</p>
           <div class="controls">
             <span><kbd>🖱️ Clique</kbd> nos objetos</span>
             <span><kbd>←</kbd><kbd>→</kbd> andar</span>
             <span><kbd>Espaço</kbd> interagir</span>
           </div>
           <button class="btn primary" id="btnStart">▶ Começar</button>
+        </div>
+      </div>
+
+      <!-- Teclado do bebedor -->
+      <div class="overlay" id="keypad">
+        <div class="card kp-card">
+          <h2>🔐 Bebedor</h2>
+          <p id="kpMsg">Digite a senha de 3 dígitos</p>
+          <div class="kp-display" id="kpDisplay"><span></span><span></span><span></span></div>
+          <div class="kp-grid" id="kpGrid"></div>
+          <button class="btn ghost" id="kpClose">Cancelar</button>
         </div>
       </div>
 
@@ -119,13 +138,14 @@
           <p id="winMsg"></p>
           <div class="stats">
             <div><b id="stTime">00:00</b><span>tempo</span></div>
-            <div><b id="stVoltas">0</b><span>voltas ao início</span></div>
             <div><b id="stAcoes">0</b><span>ações</span></div>
+            <div><b id="stTent">0</b><span>tentativas de senha</span></div>
           </div>
           <div class="lesson">
-            <b>🧠 Lição de lógica:</b> o <i>nome</i> (a placa) nem sempre corresponde ao <i>valor real</i>.
-            Em programação é igual: uma variável chamada <code>cozinha</code> pode guardar outra coisa.
-            Teste, verifique e não confie só no rótulo!
+            <b>🧠 O que usamos de lógica:</b><br>
+            • <b>Condições</b>: <code>se</code> a porta está trancada, <code>entao</code> procuro outro caminho.<br>
+            • <b>Variáveis</b>: <code>chave</code>, <code>dica</code> e <code>senha</code> guardam o que encontramos.<br>
+            • <b>Laço</b>: <code>repita</code> digitar a senha <code>ate</code> ela estar certa.
           </div>
           <button class="btn primary" id="btnAgain">↺ Jogar de novo</button>
         </div>
@@ -143,8 +163,10 @@
       <h3>📦 Variáveis</h3>
       <div class="vars">
         <div><span>local</span><b id="vLocal">"quarto"</b></div>
-        <div><span>porta</span><b id="vPorta">nulo</b></div>
-        <div><span>voltas</span><b id="vVoltas">0</b></div>
+        <div><span>chave</span><b id="vChave">falso</b></div>
+        <div><span>dica</span><b id="vDica">nulo</b></div>
+        <div><span>senha</span><b id="vSenha">nulo</b></div>
+        <div><span>tentativa</span><b id="vTent">nulo</b></div>
         <div><span>acoes</span><b id="vAcoes">0</b></div>
       </div>
     </div>
@@ -155,7 +177,7 @@
   </aside>
 </main>
 
-<footer class="foot">Feito para apresentar <b>lógica de programação</b> · condições (<code>se / senão</code>), variáveis e laços 🔁</footer>
+<footer class="foot">Feito para apresentar <b>lógica de programação</b> · condições (<code>se / entao</code>), variáveis e laços (<code>repita / ate</code>) 🔁</footer>
 
 <script src="game.js"></script>
 </body>

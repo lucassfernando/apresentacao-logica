@@ -151,3 +151,32 @@ kbd{font-family:inherit;background:#2a3a5e;border:1px solid #3b5080;border-botto
   .layout{padding:0 10px 10px}
   .brand h1{font-size:20px}
 }
+
+/* ---- inventário, bilhete, teclado ---- */
+.hud.inv{left:auto;right:10px}
+.chip.item{display:none;background:rgba(255,202,40,.9);color:#3e2723;border-color:#fff}
+.chip.item.show{display:inline-block;animation:pop .45s}
+.note{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) rotate(-4deg) scale(.3);opacity:0;background:#fffde7;color:#3e2723;border-radius:6px;padding:14px 30px 16px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:8;pointer-events:none;transition:all .45s cubic-bezier(.3,1.8,.5,1);background-image:repeating-linear-gradient(#fffde7 0 26px,#cfd8dc 26px 27px)}
+.note small{display:block;font-size:clamp(12px,1.6vw,16px);font-weight:600}
+.note b{display:block;font-family:"JetBrains Mono",monospace;font-size:clamp(34px,7vw,72px);letter-spacing:10px;color:#d84315;line-height:1.15}
+.note span{font-size:clamp(11px,1.4vw,14px);color:#6d4c41}
+.note.show{opacity:1;transform:translate(-50%,-50%) rotate(-4deg) scale(1)}
+.lock{transition:opacity .4s}
+.unlocked .lock{opacity:0}
+#mat{transform-box:fill-box;transform-origin:left bottom;transition:transform .45s ease}
+#mat.lifted{transform:translate(-6px,-16px) rotate(-10deg)}
+.spark{animation:twinkle 1.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.15}}
+.kp-card{max-width:330px}
+.kp-display{display:flex;gap:10px;justify-content:center;margin:10px 0 14px}
+.kp-display span{width:54px;height:62px;border-radius:12px;background:#0d1b2a;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:32px;color:var(--accent2)}
+.kp-display.err span{border-color:var(--bad);color:var(--bad);animation:shake .45s}
+.kp-display.ok span{border-color:var(--good);color:var(--good)}
+.kp-grid{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-bottom:14px}
+.kp-grid button{height:52px;border-radius:12px;border:1px solid var(--line);background:#24365c;color:#fff;font-size:22px;font-weight:700;cursor:pointer;font-family:inherit}
+.kp-grid button:hover{background:#2e4472}
+.kp-grid button.ok{background:linear-gradient(135deg,#29b6f6,#00e5c3);color:#062033}
+#kpMsg.bad{color:var(--bad)}
+#kpMsg.good{color:var(--good)}
+.bubble.witch{background:#f3e5f5;color:#4a148c;border:2px solid #ce93d8}
+.bubble.witch::after{border-top-color:#f3e5f5}
