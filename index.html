@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Missão Água · Lógica de Programação</title>
+<meta name="description" content="Joguinho para apresentar lógica de programação: ajude o robozinho a chegar na cozinha para beber água.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">💧</span>
+    <div>
+      <h1>Missão Água</h1>
+      <p>Lógica de programação na prática</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnLogic" class="btn ghost" title="Mostrar/ocultar painel de lógica">🧠 Ocultar lógica</button>
+    <button id="btnSound" class="btn ghost" title="Som">🔊</button>
+    <button id="btnRestart" class="btn ghost" title="Recomeçar do zero">↺ Recomeçar</button>
+  </div>
+</header>
+
+<main class="layout" id="layout">
+  <section class="stage-col">
+    <div class="stage" id="stage">
+      <svg id="game" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label="Cenário do jogo">
+        <defs>
+          <linearGradient id="skyIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset="1" stop-color="#e1f5fe"/></linearGradient>
+          <linearGradient id="skyOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eb8f5"/><stop offset="1" stop-color="#d9f1ff"/></linearGradient>
+          <linearGradient id="lampGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59d" stop-opacity=".55"/><stop offset="1" stop-color="#fff59d" stop-opacity="0"/></linearGradient>
+          <pattern id="wood" width="120" height="50" patternUnits="userSpaceOnUse">
+            <rect width="120" height="50" fill="#b07a4f"/>
+            <path d="M0 24.5H120M0 49.5H120M30 0V25M90 25V50" stroke="#8d5a35" stroke-width="2"/>
+          </pattern>
+          <pattern id="woodDark" width="120" height="50" patternUnits="userSpaceOnUse">
+            <rect width="120" height="50" fill="#9c6b45"/>
+            <path d="M0 24.5H120M0 49.5H120M60 0V25M0 25V50" stroke="#7a4f2e" stroke-width="2"/>
+          </pattern>
+          <pattern id="stripes" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="16" height="40" fill="#fff"/></pattern>
+          <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="3" fill="#ffb74d"/></pattern>
+          <pattern id="tiles" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fafafa"/><rect width="40" height="40" fill="none" stroke="#b2dfdb" stroke-width="2"/></pattern>
+          <pattern id="checker" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#eceff1"/><rect width="40" height="40" fill="#90a4ae"/><rect x="40" y="40" width="40" height="40" fill="#90a4ae"/></pattern>
+          <pattern id="siding" width="10" height="26" patternUnits="userSpaceOnUse"><rect width="10" height="26" fill="#ffcc80"/><rect y="23" width="10" height="3" fill="#f2ab5c"/></pattern>
+          <clipPath id="copoClip"><path d="M0 0L26 0L22 34L4 34Z"/></clipPath>
+          <clipPath id="galaoClip"><rect x="665" y="196" width="60" height="104" rx="18"/></clipPath>
+        </defs>
+
+        <g id="scenes"></g>
+
+        <!-- ROBOZINHO -->
+        <g id="robot" transform="translate(220,440)">
+          <ellipse cx="0" cy="2" rx="34" ry="7" fill="rgba(0,0,0,.25)" id="rShadow"/>
+          <g id="rFlip">
+            <g id="rBody">
+              <g id="legL"><rect x="-21" y="-32" width="14" height="28" rx="5" fill="#455a64"/><rect x="-25" y="-9" width="22" height="9" rx="4" fill="#263238"/></g>
+              <g id="legR"><rect x="7" y="-32" width="14" height="28" rx="5" fill="#455a64"/><rect x="5" y="-9" width="22" height="9" rx="4" fill="#263238"/></g>
+              <g id="armB"><rect x="-47" y="-86" width="14" height="42" rx="7" fill="#0288d1"/><circle cx="-40" cy="-42" r="7" fill="#455a64"/></g>
+              <rect x="-34" y="-92" width="68" height="64" rx="16" fill="#29b6f6" stroke="#01579b" stroke-width="3"/>
+              <circle cx="0" cy="-60" r="13" fill="#e1f5fe" stroke="#01579b" stroke-width="2"/>
+              <path d="M0 -70 C6 -62 8 -58 8 -55 A8 8 0 0 1 -8 -55 C-8 -58 -6 -62 0 -70Z" fill="#0288d1"/>
+              <rect x="-22" y="-40" width="44" height="6" rx="3" fill="#0277bd" opacity=".5"/>
+              <g id="armF"><rect x="33" y="-86" width="14" height="42" rx="7" fill="#039be5"/><circle cx="40" cy="-42" r="7" fill="#546e7a"/></g>
+              <rect x="-8" y="-100" width="16" height="10" fill="#455a64"/>
+              <rect x="-40" y="-152" width="80" height="56" rx="18" fill="#4fc3f7" stroke="#01579b" stroke-width="3"/>
+              <circle cx="-42" cy="-124" r="6" fill="#ffca28" stroke="#c79100" stroke-width="2"/>
+              <circle cx="42" cy="-124" r="6" fill="#ffca28" stroke="#c79100" stroke-width="2"/>
+              <rect x="-30" y="-142" width="60" height="36" rx="14" fill="#0d1b2a"/>
+              <g id="rEyes">
+                <ellipse cx="-9" cy="-126" rx="6" ry="8" fill="#64ffda"/>
+                <ellipse cx="14" cy="-126" rx="6" ry="8" fill="#64ffda"/>
+              </g>
+              <path id="rMouth" d="M-6 -113 Q3 -107 12 -113" stroke="#64ffda" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <line x1="0" y1="-152" x2="0" y2="-168" stroke="#01579b" stroke-width="3"/>
+              <circle cx="0" cy="-172" r="7" fill="#ff5252" class="antenna"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      <!-- HUD -->
+      <div class="hud">
+        <span class="chip" id="hudRoom">📍 Quarto</span>
+        <span class="chip" id="hudVoltas" title="Quantas vezes voltou ao início">↺ 0 voltas</span>
+        <span class="chip" id="hudTime">⏱ 00:00</span>
+      </div>
+
+      <div class="bubble" id="bubble"></div>
+      <div class="tip" id="tip"></div>
+      <div class="banner" id="banner"></div>
+      <div class="fade" id="fade"><span></span></div>
+
+      <!-- Intro -->
+      <div class="overlay show" id="intro">
+        <div class="card">
+          <div class="big-emoji">🤖💧</div>
+          <h2>Missão: Beber Água</h2>
+          <p>O robozinho acordou com <b>muita sede</b> e precisa chegar até a <b>cozinha</b>.</p>
+          <p>Mas a casa está cheia de obstáculos... e talvez de <b>pegadinhas</b>! 😏</p>
+          <div class="controls">
+            <span><kbd>🖱️ Clique</kbd> nos objetos</span>
+            <span><kbd>←</kbd><kbd>→</kbd> andar</span>
+            <span><kbd>Espaço</kbd> interagir</span>
+          </div>
+          <button class="btn primary" id="btnStart">▶ Começar</button>
+        </div>
+      </div>
+
+      <!-- Vitória -->
+      <div class="overlay" id="win">
+        <div class="card">
+          <div class="big-emoji">🎉💧🤖</div>
+          <h2>Missão cumprida!</h2>
+          <p id="winMsg"></p>
+          <div class="stats">
+            <div><b id="stTime">00:00</b><span>tempo</span></div>
+            <div><b id="stVoltas">0</b><span>voltas ao início</span></div>
+            <div><b id="stAcoes">0</b><span>ações</span></div>
+          </div>
+          <div class="lesson">
+            <b>🧠 Lição de lógica:</b> o <i>nome</i> (a placa) nem sempre corresponde ao <i>valor real</i>.
+            Em programação é igual: uma variável chamada <code>cozinha</code> pode guardar outra coisa.
+            Teste, verifique e não confie só no rótulo!
+          </div>
+          <button class="btn primary" id="btnAgain">↺ Jogar de novo</button>
+        </div>
+      </div>
+    </div>
+    <div class="objective" id="objective">🎯 Objetivo: sair do quarto.</div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div class="panel-block">
+      <h3>🧠 Algoritmo</h3>
+      <ol class="code" id="code"></ol>
+    </div>
+    <div class="panel-block">
+      <h3>📦 Variáveis</h3>
+      <div class="vars">
+        <div><span>local</span><b id="vLocal">"quarto"</b></div>
+        <div><span>porta</span><b id="vPorta">nulo</b></div>
+        <div><span>voltas</span><b id="vVoltas">0</b></div>
+        <div><span>acoes</span><b id="vAcoes">0</b></div>
+      </div>
+    </div>
+    <div class="panel-block grow">
+      <h3>📜 Execução</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </aside>
+</main>
+
+<footer class="foot">Feito para apresentar <b>lógica de programação</b> · condições (<code>se / senão</code>), variáveis e laços 🔁</footer>
+
+<script src="game.js"></script>
+</body>
+</html>
