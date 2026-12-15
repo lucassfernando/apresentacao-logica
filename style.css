@@ -185,3 +185,17 @@ kbd{font-family:inherit;background:#2a3a5e;border:1px solid #3b5080;border-botto
 @keyframes rabo{50%{transform:rotate(-16deg)}}
 #gatoOlhos{transform-box:fill-box;transform-origin:center;animation:catBlink 4.5s infinite}
 @keyframes catBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+/* ---- cofre, nome e bilhete final ---- */
+.safe-door{transform-box:fill-box;transform-origin:left center;transition:transform .8s cubic-bezier(.5,1.4,.5,1)}
+#cofre.open .safe-door{transform:scaleX(.12)}
+.name-label{display:block;margin-top:12px;font-weight:600;color:#dbe6ff}
+.name-input{margin:8px auto 0;display:block;width:min(280px,100%);font:600 18px "Fredoka",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#0d1b2a;color:#fff;text-align:center;outline:none}
+.name-input:focus{border-color:var(--accent)}
+.shake-input{animation:shake .45s;border-color:var(--bad)}
+.name-err{min-height:1.2em;color:var(--bad)!important;font-size:14px!important;margin:6px 0 4px!important}
+#win{position:fixed;z-index:60}
+.win-card{max-width:600px}
+.letter{position:relative;background:#fffde7;background-image:repeating-linear-gradient(#fffde7 0 34px,#cfd8dc 34px 35px);color:#3e2723;border-radius:6px;padding:14px 22px 18px;margin:12px auto 10px;transform:rotate(-1.5deg);box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:left;animation:pop .6s}
+.letter small{font-size:13px;color:#8d6e63;font-weight:600}
+.letter p{font-family:"Caveat",cursive;font-size:clamp(26px,4vw,36px);line-height:1.15;color:#3e2723!important;margin:6px 0 0!important;font-weight:700}
+.choco{position:absolute;right:-14px;bottom:-16px;font-size:44px;transform:rotate(14deg)}

@@ -1,5 +1,5 @@
 /* =========================================================
-   Missão Água — joguinho para apresentar lógica de programação
+   Abra o Cofre — joguinho para apresentar lógica de programação
    ========================================================= */
 (() => {
   'use strict';
@@ -45,6 +45,7 @@
     saiuQuarto: false, hasKey: false, salaAberta: false, quartoAberto: false,
     dica: null, spot: null, senha: '', senhaFound: false,
     keypadOpen: false,
+    nome: '',
   };
 
   // =========================================================
@@ -334,23 +335,33 @@
       <rect x="520" y="330" width="420" height="16" rx="4" fill="#d7ccc8"/>
       <rect x="566" y="330" width="74" height="8" fill="#90a4ae"/>
       <path d="M600 330 V300 Q600 290 612 290 H624 V298" stroke="#90a4ae" stroke-width="6" fill="none"/>
-      <!-- bebedor com teclado de senha + copo -->
-      <g id="bebedor" class="hs" data-hs="bebedor">
-        <rect x="652" y="298" width="86" height="32" rx="6" fill="#eceff1" stroke="#b0bec5" stroke-width="2"/>
-        <rect x="660" y="304" width="34" height="20" rx="3" fill="#37474f"/>
-        <g fill="#90a4ae"><circle cx="667" cy="310" r="2"/><circle cx="677" cy="310" r="2"/><circle cx="687" cy="310" r="2"/><circle cx="667" cy="318" r="2"/><circle cx="677" cy="318" r="2"/><circle cx="687" cy="318" r="2"/></g>
-        <circle id="led" cx="706" cy="314" r="5" fill="#ef5350" stroke="#fff" stroke-width="1.5"/>
-        <rect x="738" y="306" width="16" height="7" rx="2" fill="#78909c"/>
-        <rect x="684" y="290" width="22" height="10" fill="#4fc3f7"/>
-        <g clip-path="url(#galaoClip)"><rect x="665" y="210" width="60" height="100" fill="#4fc3f7" opacity=".7"/></g>
-        <rect x="665" y="196" width="60" height="104" rx="18" fill="rgba(179,229,252,.35)" stroke="#29b6f6" stroke-width="3"/>
-        <rect x="671" y="236" width="48" height="22" rx="5" fill="#fff" opacity=".9"/>
-        <text x="695" y="252" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="13" fill="#0277bd">ÁGUA</text>
-        <circle cx="680" cy="280" r="4" fill="#e1f5fe" opacity=".8"/><circle cx="708" cy="270" r="3" fill="#e1f5fe" opacity=".8"/>
-        <path d="M676 206 Q674 224 678 230" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
-        <g id="copo" transform="translate(762,296)">
-          <g clip-path="url(#copoClip)"><rect id="aguaCopo" x="0" y="8" width="26" height="30" fill="#4fc3f7"/></g>
-          <path d="M0 0L26 0L22 34L4 34Z" fill="rgba(225,245,254,.35)" stroke="#78909c" stroke-width="2"/>
+      <!-- cofre com teclado de senha -->
+      <g id="cofre" class="hs" data-hs="cofre">
+        <rect x="644" y="324" width="16" height="8" rx="2" fill="#263238"/><rect x="732" y="324" width="16" height="8" rx="2" fill="#263238"/>
+        <rect x="636" y="206" width="120" height="122" rx="10" fill="#546e7a" stroke="#37474f" stroke-width="3"/>
+        <rect x="648" y="218" width="96" height="98" rx="5" fill="#1c2a33"/>
+        <rect x="648" y="286" width="96" height="4" fill="#455a64"/>
+        <g id="choco">
+          <rect x="656" y="293" width="50" height="21" rx="2" fill="#5d4037"/>
+          <path d="M684 293V314M695 293V314M676 303.5H706" stroke="#3e2723" stroke-width="1.5"/>
+          <rect x="656" y="293" width="20" height="21" rx="2" fill="#e53935"/>
+          <path d="M660 300H672M660 306H670" stroke="#ffcdd2" stroke-width="2"/>
+        </g>
+        <g id="notaCofre"><g transform="translate(712,250)">
+          <rect width="22" height="30" rx="2" fill="#fffde7" stroke="#bcaaa4" stroke-width="1.5"/>
+          <rect y="12" width="22" height="5" fill="#e53935"/>
+        </g></g>
+        <g class="safe-door">
+          <rect x="644" y="214" width="104" height="106" rx="7" fill="#78909c" stroke="#455a64" stroke-width="3"/>
+          <rect x="652" y="222" width="88" height="90" rx="5" fill="none" stroke="#90a4ae" stroke-width="2"/>
+          <rect x="660" y="228" width="44" height="16" rx="3" fill="#263238"/>
+          <g fill="#80cbc4"><circle cx="668" cy="236" r="2"/><circle cx="676" cy="236" r="2"/><circle cx="684" cy="236" r="2"/><circle cx="692" cy="236" r="2"/></g>
+          <circle id="led" cx="724" cy="236" r="5" fill="#ef5350" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="684" cy="272" r="20" fill="#cfd8dc" stroke="#455a64" stroke-width="3"/>
+          <path d="M684 254V259M684 285V290M666 272H671M697 272H702M671 259L674 262M697 259L694 262" stroke="#455a64" stroke-width="2"/>
+          <circle cx="684" cy="272" r="6" fill="#455a64"/>
+          <rect x="720" y="254" width="9" height="34" rx="4" fill="#b0bec5" stroke="#455a64" stroke-width="2"/>
+          <text x="696" y="308" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="11" fill="#eceff1" letter-spacing="2">COFRE</text>
         </g>
       </g>
     `,
@@ -400,7 +411,7 @@
       nome: 'Cozinha', start: 85,
       hotspots: {
         portaCozSala: { x: 85, label: 'Porta (voltar para a sala)', tipY: 190, act: () => goThroughDoor('portaCozSala', 'sala', '🛋️ Sala', 690, 'portaC') },
-        bebedor: { x: 690, label: 'Bebedor (pede senha)', tipY: 186, act: () => useBebedor() },
+        cofre: { x: 590, label: 'Cofre (pede senha)', tipY: 186, act: () => useCofre() },
       },
     },
   };
@@ -423,13 +434,13 @@
       case 'fora':
         return s.hasKey ? '🔑 Você tem a chave! Abra a porta da sala.' : '🎯 Entre na sala. A porta está trancada... será que tem uma chave por perto?';
       case 'sala':
-        if (s.senhaFound) return '📝 Você tem a senha! Vá até a cozinha beber água.';
+        if (s.senhaFound) return '📝 Você tem a senha! Vá até a cozinha abrir o cofre.';
         if (s.dica) return '🎯 Volte ao quarto e procure a senha.' + dicaTxt;
         return '🎯 Três portas! Explore a casa: a cozinha fica por aqui... e quem está no banheiro? 🤔';
       case 'banheiro':
         return s.dica ? '🧙 A bruxa já deu a dica:' + dicaTxt.replace(' 🧙 Dica da bruxa:', '') : '🧙 Uma bruxa no banheiro?! Fale com ela.';
       case 'cozinha':
-        return s.senhaFound ? `💧 Digite a senha ${s.senha} no bebedor!` : '🔐 O bebedor pede uma senha de 3 dígitos... onde será que ela está?';
+        return s.senhaFound ? `🔐 Digite a senha ${s.senha} no cofre!` : '🔐 O cofre pede uma senha de 3 dígitos... onde será que ela está?';
     }
     return '';
   }
@@ -449,7 +460,7 @@
   //  PAINEL DE LÓGICA (pseudocódigo em Portugol)
   // =========================================================
   const CODE = [
-    'algoritmo "BeberAgua"',
+    'algoritmo "AbrirCofre"',
     'inicio',
     '  local <- "quarto"',
     '  se portaQuarto.trancada entao',
@@ -465,12 +476,12 @@
     '  repita',
     '    tentativa <- digitar()',
     '  ate tentativa = senha',
-    '  beberAgua()',
+    '  abrirCofre()',
     'fim',
   ];
   const L = {
     inicio: 1, local: 2, ifQuarto: 3, pulaQuarto: 4, ifSala: 6, chave: 7, abrir: 8,
-    dica: 10, senha: 11, cozinha: 12, repita: 13, digitar: 14, ate: 15, beber: 16, fim: 17,
+    dica: 10, senha: 11, cozinha: 12, repita: 13, digitar: 14, ate: 15, abreCofre: 16, fim: 17,
   };
 
   function highlightCode(src) {
@@ -548,7 +559,7 @@
       purr() { for (let i = 0; i < 12; i++) tone(48 + (i % 2) * 6, 0.11, 'sawtooth', 0.05, 0, i * 0.1); },
       meow() { tone(700, 0.35, 'triangle', 0.08, 0.6, 0.05); },
       magic() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, 'sine', 0.07, 1.02, i * 0.09)); },
-      drink() { for (let i = 0; i < 7; i++) tone(380 + Math.random() * 500, 0.08, 'sine', 0.08, 1.6, i * 0.13); },
+      safe() { tone(140, 0.15, 'square', 0.08); tone(70, 0.45, 'sawtooth', 0.06, 1.5, 0.18); },
       win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.26, 'triangle', 0.11, 0, i * 0.12)); },
       toggle() { muted = !muted; return muted; },
     };
@@ -575,6 +586,7 @@
     return new Promise((r) => { state.target = clamp(x, MINX, MAXX); state.onArrive = r; });
   }
   const pct = (v, total) => (v / total) * 100 + '%';
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   // Balão de fala (do robô ou da bruxa)
   let bubbleTimer = null, bubbleAnchor = null;
@@ -777,7 +789,7 @@
     await tween(380, (t) => { state.opacity = t; state.scale = 0.85 + 0.15 * t; state.y = 0; });
     if (arriveDoorId) setTimeout(() => el(arriveDoorId).classList.remove('open'), 250);
     log(`🚶 Foi para: <b>${SCENES[toScene].nome}</b>`);
-    if (toScene === 'cozinha') { hl(L.cozinha); if (!state.senhaFound) say('Cheguei na cozinha! O bebedor está ali. 💧'); }
+    if (toScene === 'cozinha') { hl(L.cozinha); if (!state.senhaFound) say('Cheguei na cozinha! O cofre está ali. 🔐'); }
     if (toScene === 'banheiro' && !state.dica) {
       state.facing = 1;
       await say('Uma BRUXA no banheiro?! 😱', 2000);
@@ -844,8 +856,8 @@
     const s = SPOTS[state.spot];
     sfx.magic();
     if (!state.dica) {
-      await say('Hihihi! Um robozinho com sede, é? 🧙‍♀️', 2400, WITCH, true);
-      await say('O bebedor da cozinha só libera água com uma <b>senha de 3 dígitos</b>...', 3200, WITCH, true);
+      await say(`Hihihi! Olá, ${esc(state.nome)}... quer abrir o cofre, é? 🧙‍♀️`, 2600, WITCH, true);
+      await say('O cofre da cozinha só abre com uma <b>senha de 3 dígitos</b>...', 3200, WITCH, true);
       await say(`Ela está escondida no seu <b>quarto</b>: <i>${s.enigma}</i>`, 4200, WITCH, true);
       state.dica = s.nome;
       setVar('#vDica', `"${s.nome}"`);
@@ -860,13 +872,13 @@
     }
   }
 
-  // --- Cozinha: bebedor com senha ---
-  async function useBebedor() {
+  // --- Cozinha: cofre com senha ---
+  async function useCofre() {
     state.facing = 1;
     hl(L.repita);
     if (!state.senhaFound) await say('Hmm, pede uma senha de 3 dígitos... 🤔', 1800);
     const ok = await openKeypad();
-    if (ok) await drinkWater();
+    if (ok) await openSafe();
     else if (!state.senhaFound) await say('Preciso descobrir essa senha... alguém na casa deve saber! 🕵️', 2800);
   }
 
@@ -905,7 +917,7 @@
       if (tentativa === state.senha) {
         badge(L.ate, 'verdadeiro ✔', 't');
         kpDisp.className = 'kp-display ok';
-        kpMsg.className = 'good'; kpMsg.textContent = 'Senha correta! 💧';
+        kpMsg.className = 'good'; kpMsg.textContent = 'Senha correta! 🔓';
         el('led').setAttribute('fill', '#66bb6a');
         sfx.good();
         log(`✅ Digitou <b>${tentativa}</b>: senha correta!`, 'good');
@@ -927,30 +939,28 @@
   kpGrid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) kpPress(b.dataset.k); });
   $('#kpClose').addEventListener('click', () => closeKeypad(false));
 
-  async function drinkWater() {
-    hl(L.beber);
+  async function openSafe() {
+    hl(L.abreCofre);
     state.facing = 1;
-    const copo = el('copo'), agua = el('aguaCopo');
-    const gx0 = 762, gy0 = 296;
-    const gx1 = state.x + 26, gy1 = FLOOR - 128;
     state.armLock = true;
-    armF.setAttribute('transform', 'rotate(-70 40 -84)');
-    await tween(500, (t) => {
-      copo.setAttribute('transform', `translate(${gx0 + (gx1 - gx0) * t},${gy0 + (gy1 - gy0) * t}) rotate(${-25 * t} 13 17)`);
-    }, easeInOut);
-    sfx.drink();
-    rMouth.setAttribute('d', 'M-4 -114 Q3 -104 10 -114 Z');
-    await tween(1100, (t) => { agua.setAttribute('y', 8 + 30 * t); });
-    rMouth.setAttribute('d', 'M-6 -113 Q3 -107 12 -113');
-    await tween(400, (t) => {
-      copo.setAttribute('transform', `translate(${gx1 + (gx0 - gx1) * t},${gy1 + (gy0 - gy1) * t}) rotate(${-25 * (1 - t)} 13 17)`);
-    });
+    armF.setAttribute('transform', 'rotate(-80 40 -84)');
+    sfx.safe();
+    await sleep(350);
+    el('cofre').classList.add('open');
+    await sleep(900);
     state.armLock = false;
-    log('💧 <b>Bebeu água!</b> Missão cumprida!', 'good');
+    sfx.good();
+    log('🔓 <b>Cofre aberto!</b> Dentro tinha um bilhete e um chocolate 🍫', 'good');
     hl(L.fim);
+    // o bilhete sai do cofre
+    const nota = el('notaCofre');
+    await tween(900, (t) => {
+      const dx = (480 - 723) * t, dy = (190 - 265) * t - Math.sin(Math.PI * t) * 60, k = 1 + 2 * t;
+      nota.setAttribute('transform', `translate(${dx},${dy}) translate(723,265) scale(${k}) rotate(${-10 * t}) translate(-723,-265)`);
+    }, easeInOut);
     for (let i = 0; i < 2; i++) await tween(380, (t) => { state.y = -Math.sin(Math.PI * t) * 50; });
     state.y = 0;
-    await say('Ahhh! Que água geladinha! 💧😋', 2000);
+    await say('O cofre abriu! Tem um bilhete... e um chocolate! 🍫', 2000);
     win();
   }
 
@@ -967,9 +977,10 @@
     $('#stTime').textContent = fmtTime(state.tEnd - state.t0);
     $('#stAcoes').textContent = state.acoes;
     $('#stTent').textContent = state.tentativas;
+    $('#winLetter').textContent = `Parabéns ${state.nome}, por toda a dedicação. Aprecie o seu chocolate`;
     $('#winMsg').innerHTML = state.tentativas === 1
-      ? 'O robozinho acertou a senha <b>de primeira</b> e matou a sede! 🎯'
-      : `O robozinho acertou a senha na <b>${state.tentativas}ª tentativa</b> e matou a sede! 💪`;
+      ? 'Senha certa <b>de primeira</b>! 🎯'
+      : `Senha certa na <b>${state.tentativas}ª tentativa</b>! 💪`;
     setTimeout(() => $('#win').classList.add('show'), 900);
   }
 
@@ -1042,6 +1053,7 @@
 
   window.addEventListener('keydown', (e) => {
     const k = e.key;
+    if (e.target && e.target.tagName === 'INPUT') return;
     if (state.keypadOpen) {
       if (/^\d$/.test(k)) kpPress(k);
       else if (k === 'Backspace') kpPress('⌫');
@@ -1054,7 +1066,7 @@
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') state.keys.left = true;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') state.keys.right = true;
     if ((k === ' ' || k === 'Enter' || k === 'ArrowUp' || k === 'w' || k === 'W') && !e.repeat) {
-      if (!state.started) { if ($('#intro').classList.contains('show')) { e.preventDefault(); startGame(); } return; }
+      if (!state.started) { if ($('#intro').classList.contains('show')) { e.preventDefault(); begin(); } return; }
       if (state.near) interact(state.near);
     }
   });
@@ -1152,8 +1164,8 @@
     el('bilhete').style.display = 'none';
     el('chave').setAttribute('opacity', 0); el('chave').removeAttribute('transform');
     el('mat').classList.remove('lifted');
-    el('copo').setAttribute('transform', 'translate(762,296)');
-    el('aguaCopo').setAttribute('y', 8);
+    el('cofre').classList.remove('open');
+    el('notaCofre').removeAttribute('transform');
     el('led').setAttribute('fill', '#ef5350');
     armF.removeAttribute('transform');
     ['invKey', 'invPass'].forEach((id) => el(id).classList.remove('show'));
@@ -1181,11 +1193,27 @@
     await sleep(500);
     hl(L.local);
     log('📍 local ← <b>"quarto"</b>');
-    await say('Que sede! 🥵 Preciso chegar na cozinha pra beber água!', 3000);
+    await say(`Oi, ${esc(state.nome)}! 👋 Preciso abrir o cofre que fica na cozinha!`, 3000);
     state.busy = false;
   }
 
-  $('#btnStart').addEventListener('click', startGame);
+  // Pede o nome antes de começar
+  const nomeInput = $('#nomeInput'), nomeErr = $('#nomeErr');
+  function begin() {
+    const nome = nomeInput.value.trim().replace(/\s+/g, ' ');
+    if (!nome) {
+      nomeErr.textContent = 'Digite seu nome para começar 🙂';
+      nomeInput.classList.remove('shake-input'); void nomeInput.offsetWidth; nomeInput.classList.add('shake-input');
+      nomeInput.focus();
+      return;
+    }
+    nomeErr.textContent = '';
+    state.nome = nome;
+    nomeInput.blur();
+    startGame();
+  }
+  nomeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); begin(); } });
+  $('#btnStart').addEventListener('click', begin);
   $('#btnAgain').addEventListener('click', startGame);
   $('#btnRestart').addEventListener('click', () => {
     if (state.busy && state.started && !state.won && !state.keypadOpen) return;

@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Missão Água · Lógica de Programação</title>
-<meta name="claude:search" content="Joguinho em português para ensinar lógica de programação: um robozinho precisa sair do quarto pela janela, entrar na sala pela janela e escolher entre duas portas com placas trocadas para chegar à cozinha e beber água. Ao lado, um painel mostra o pseudocódigo em Portugol executando linha a linha, as variáveis e o histórico. Estilo cartoon colorido, tipo point-and-click.">
+<title>Abra o Cofre · Lógica de Programação</title>
+<meta name="claude:search" content="Joguinho em português para ensinar lógica de programação: um robozinho sai do quarto pela janela, acha a chave embaixo do tapete, ouve a dica de uma bruxa no banheiro, procura a senha de 3 dígitos no quarto e abre o cofre da cozinha, que guarda um bilhete com o nome do jogador e um chocolate. Ao lado, um painel mostra o pseudocódigo em Portugol executando linha a linha. Estilo cartoon colorido, tipo point-and-click.">
 <style>:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}</style>
-<meta name="description" content="Joguinho para apresentar lógica de programação: ajude o robozinho a chegar na cozinha para beber água.">
+<meta name="description" content="Joguinho para apresentar lógica de programação: ajude o robozinho a descobrir a senha e abrir o cofre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <span class="logo">💧</span>
+    <span class="logo">🔐</span>
     <div>
-      <h1>Missão Água</h1>
+      <h1>Abra o Cofre</h1>
       <p>Lógica de programação na prática</p>
     </div>
   </div>
@@ -51,8 +51,6 @@
           <pattern id="checkerBlue" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#e3f2fd"/><rect width="40" height="40" fill="#90caf9"/><rect x="40" y="40" width="40" height="40" fill="#90caf9"/></pattern>
           <pattern id="checker" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#eceff1"/><rect width="40" height="40" fill="#90a4ae"/><rect x="40" y="40" width="40" height="40" fill="#90a4ae"/></pattern>
           <pattern id="siding" width="10" height="26" patternUnits="userSpaceOnUse"><rect width="10" height="26" fill="#ffcc80"/><rect y="23" width="10" height="3" fill="#f2ab5c"/></pattern>
-          <clipPath id="copoClip"><path d="M0 0L26 0L22 34L4 34Z"/></clipPath>
-          <clipPath id="galaoClip"><rect x="665" y="196" width="60" height="104" rx="18"/></clipPath>
         </defs>
 
         <g id="scenes"></g>
@@ -67,7 +65,7 @@
               <g id="armB"><rect x="-47" y="-86" width="14" height="42" rx="7" fill="#0288d1"/><circle cx="-40" cy="-42" r="7" fill="#455a64"/></g>
               <rect x="-34" y="-92" width="68" height="64" rx="16" fill="#29b6f6" stroke="#01579b" stroke-width="3"/>
               <circle cx="0" cy="-60" r="13" fill="#e1f5fe" stroke="#01579b" stroke-width="2"/>
-              <path d="M0 -70 C6 -62 8 -58 8 -55 A8 8 0 0 1 -8 -55 C-8 -58 -6 -62 0 -70Z" fill="#0288d1"/>
+              <circle cx="0" cy="-64" r="4.5" fill="#0288d1"/><path d="M-2.6 -62 L2.6 -62 L4.2 -52 L-4.2 -52Z" fill="#0288d1"/>
               <rect x="-22" y="-40" width="44" height="6" rx="3" fill="#0277bd" opacity=".5"/>
               <g id="armF"><rect x="33" y="-86" width="14" height="42" rx="7" fill="#039be5"/><circle cx="40" cy="-42" r="7" fill="#546e7a"/></g>
               <rect x="-8" y="-100" width="16" height="10" fill="#455a64"/>
@@ -100,16 +98,19 @@
       <div class="bubble" id="bubble"></div>
       <div class="tip" id="tip"></div>
       <div class="banner" id="banner"></div>
-      <div class="note" id="note"><small>📝 Bilhete encontrado!</small><b id="noteCode">000</b><span>senha do bebedor</span></div>
+      <div class="note" id="note"><small>📝 Bilhete encontrado!</small><b id="noteCode">000</b><span>senha do cofre</span></div>
       <div class="fade" id="fade"><span></span></div>
 
       <!-- Intro -->
       <div class="overlay show" id="intro">
         <div class="card">
-          <div class="big-emoji">🤖💧</div>
-          <h2>Missão: Beber Água</h2>
-          <p>O robozinho acordou com <b>muita sede</b> e precisa chegar até a <b>cozinha</b>.</p>
-          <p>Mas as portas estão trancadas, o bebedor pede uma <b>senha</b>... e dizem que tem uma <b>bruxa</b> no banheiro! 🧙‍♀️</p>
+          <div class="big-emoji">🤖🔐</div>
+          <h2>Missão: Abra o Cofre</h2>
+          <p>O robozinho precisa abrir o <b>cofre</b> que fica na <b>cozinha</b>.</p>
+          <p>Mas as portas estão trancadas, o cofre pede uma <b>senha</b>... e dizem que tem uma <b>bruxa</b> no banheiro! 🧙‍♀️</p>
+          <label class="name-label" for="nomeInput">Qual é o seu nome?</label>
+          <input id="nomeInput" class="name-input" type="text" maxlength="24" placeholder="Digite seu nome" autocomplete="off">
+          <p class="name-err" id="nomeErr"></p>
           <div class="controls">
             <span><kbd>🖱️ Clique</kbd> nos objetos</span>
             <span><kbd>←</kbd><kbd>→</kbd> andar</span>
@@ -119,10 +120,10 @@
         </div>
       </div>
 
-      <!-- Teclado do bebedor -->
+      <!-- Teclado do cofre -->
       <div class="overlay" id="keypad">
         <div class="card kp-card">
-          <h2>🔐 Bebedor</h2>
+          <h2>🔐 Cofre</h2>
           <p id="kpMsg">Digite a senha de 3 dígitos</p>
           <div class="kp-display" id="kpDisplay"><span></span><span></span><span></span></div>
           <div class="kp-grid" id="kpGrid"></div>
@@ -132,9 +133,14 @@
 
       <!-- Vitória -->
       <div class="overlay" id="win">
-        <div class="card">
-          <div class="big-emoji">🎉💧🤖</div>
-          <h2>Missão cumprida!</h2>
+        <div class="card win-card">
+          <div class="big-emoji">🎉🔓🤖</div>
+          <h2>Cofre aberto!</h2>
+          <div class="letter">
+            <small>📜 Dentro do cofre havia um bilhete:</small>
+            <p id="winLetter"></p>
+            <div class="choco">🍫</div>
+          </div>
           <p id="winMsg"></p>
           <div class="stats">
             <div><b id="stTime">00:00</b><span>tempo</span></div>
@@ -179,6 +185,6 @@
 
 <footer class="foot">Feito para apresentar <b>lógica de programação</b> · condições (<code>se / entao</code>), variáveis e laços (<code>repita / ate</code>) 🔁</footer>
 
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
