@@ -37,7 +37,7 @@
   const state = {
     scene: 'quarto', x: 220, y: 0, scale: 1, opacity: 1, facing: 1, squash: 0,
     target: null, onArrive: null, walkT: 0,
-    busy: true, started: false, won: false, drinking: false,
+    busy: true, started: false, won: false, armLock: false,
     acoes: 0, tentativas: 0, t0: 0, tEnd: 0,
     keys: { left: false, right: false },
     near: null,
@@ -205,6 +205,34 @@
       <rect x="12" y="352" width="24" height="76" rx="10" fill="#00897b"/><rect x="160" y="352" width="24" height="76" rx="10" fill="#00897b"/>
       <rect x="42" y="346" width="52" height="30" rx="8" fill="#ffca28"/><rect x="102" y="346" width="52" height="30" rx="8" fill="#ff7043"/>
       <rect x="30" y="424" width="10" height="16" fill="#5d4037"/><rect x="156" y="424" width="10" height="16" fill="#5d4037"/>
+      <!-- quadro acima do sofá -->
+      <rect x="44" y="196" width="112" height="84" rx="4" fill="#6d4c41"/><rect x="52" y="204" width="96" height="68" fill="#ffecb3"/>
+      <circle cx="122" cy="224" r="10" fill="#ffb300"/><path d="M52 272 L84 236 L104 256 L118 244 L148 272Z" fill="#7cb342"/>
+      <!-- relógio de parede -->
+      <circle cx="372" cy="250" r="22" fill="#fff" stroke="#6d4c41" stroke-width="5"/>
+      <line x1="372" y1="250" x2="372" y2="236" stroke="#3e2723" stroke-width="3" stroke-linecap="round"/>
+      <line x1="372" y1="250" x2="382" y2="255" stroke="#3e2723" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- o gato preto 🐈‍⬛ (dá pra fazer carinho!) -->
+      <g id="gato" class="hs" data-hs="gato">
+        <rect x="44" y="292" width="122" height="82" fill="transparent"/>
+        <g id="gatoRabo"><path d="M64 366 C38 364 30 340 46 322" stroke="#1c1c24" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+        <ellipse cx="94" cy="352" rx="36" ry="20" fill="#1c1c24"/>
+        <ellipse cx="112" cy="370" rx="9" ry="5" fill="#2a2a35"/><ellipse cx="129" cy="370" rx="9" ry="5" fill="#2a2a35"/>
+        <path d="M110 322 L112 300 L126 315Z" fill="#1c1c24"/><path d="M142 322 L140 300 L126 315Z" fill="#1c1c24"/>
+        <path d="M113 318 L114 307 L121 315Z" fill="#f48fb1"/><path d="M139 318 L138 307 L131 315Z" fill="#f48fb1"/>
+        <circle cx="126" cy="332" r="18" fill="#1c1c24"/>
+        <g id="gatoOlhos">
+          <ellipse cx="119" cy="330" rx="4.5" ry="5.5" fill="#c6ff00"/><ellipse cx="133" cy="330" rx="4.5" ry="5.5" fill="#c6ff00"/>
+          <ellipse cx="119" cy="330" rx="1.3" ry="4.4" fill="#111"/><ellipse cx="133" cy="330" rx="1.3" ry="4.4" fill="#111"/>
+        </g>
+        <g id="gatoFeliz" style="display:none" stroke="#c6ff00" stroke-width="2.4" fill="none" stroke-linecap="round">
+          <path d="M115 331 Q119 326 123 331"/><path d="M129 331 Q133 326 137 331"/>
+        </g>
+        <path d="M124 337 L128 337 L126 340Z" fill="#f48fb1"/>
+        <path d="M116 339 L100 336 M116 341 L100 344 M136 339 L152 336 M136 341 L152 344" stroke="#d7d7e0" stroke-width="1"/>
+        <path d="M112 346 Q126 353 140 346" stroke="#e53935" stroke-width="4" fill="none"/>
+        <circle cx="126" cy="351" r="3.2" fill="#ffca28"/>
+      </g>
       <!-- planta -->
       <rect x="352" y="396" width="34" height="44" rx="4" fill="#d84315"/>
       <path d="M369 396 C354 360 334 360 339 340 M369 396 C374 350 384 345 396 338 M369 396 C368 370 364 350 370 330" stroke="#2e7d32" stroke-width="7" fill="none" stroke-linecap="round"/>
@@ -215,7 +243,21 @@
       ${door({ id: 'portaBan', x: 425, color: '#90a4ae', inside: '#b3e5fc', plate: 'BANHEIRO' })}
       ${door({ id: 'portaC', x: 635, color: '#a1887f', inside: '#c8e6c9', plate: 'COZINHA' })}
       ${door({ id: 'portaEntrada', x: 830, color: '#8d6e63', inside: '#81c784', hs: false })}
+      <!-- aparador com flores -->
+      <rect x="760" y="384" width="54" height="8" rx="3" fill="#6d4c41"/><rect x="766" y="392" width="42" height="48" fill="#8d6e63"/>
+      <rect x="772" y="400" width="30" height="4" rx="2" fill="#ffca28"/>
+      <path d="M780 384 Q776 366 787 360 Q798 366 794 384Z" fill="#4fc3f7"/>
+      <path d="M787 360 V340 M787 356 L776 344 M787 354 L798 342" stroke="#388e3c" stroke-width="3"/>
+      <circle cx="787" cy="338" r="6" fill="#ff4081"/><circle cx="775" cy="342" r="5" fill="#ffeb3b"/><circle cx="799" cy="340" r="5" fill="#e040fb"/>
       <ellipse cx="480" cy="490" rx="210" ry="22" fill="#ff8a65" opacity=".45"/>
+      <!-- mesinha de centro -->
+      <rect x="60" y="486" width="180" height="12" rx="5" fill="#8d6e63"/>
+      <rect x="72" y="498" width="10" height="30" fill="#6d4c41"/><rect x="218" y="498" width="10" height="30" fill="#6d4c41"/>
+      <rect x="96" y="474" width="40" height="12" rx="2" fill="#42a5f5"/><rect x="100" y="468" width="34" height="7" rx="2" fill="#ef5350"/>
+      <path d="M178 486 V470 H196 V486Z" fill="#fff" stroke="#bdbdbd"/><path d="M196 474 q8 0 8 6 q0 5 -8 5" stroke="#bdbdbd" stroke-width="2.5" fill="none"/>
+      <!-- pufe -->
+      <ellipse cx="880" cy="520" rx="44" ry="12" fill="#7e57c2"/><rect x="836" y="494" width="88" height="26" fill="#9575cd"/>
+      <ellipse cx="880" cy="494" rx="44" ry="12" fill="#b39ddb"/>
     `,
     banheiro: `
       <rect width="960" height="440" fill="#e1f5fe"/>
@@ -318,15 +360,15 @@
   //  CENAS: posição inicial, objetivo e pontos interativos
   // =========================================================
   const spotHotspots = Object.fromEntries(Object.entries(SPOTS).map(([id, s]) =>
-    [id, { x: s.x, label: s.label, tipY: s.tipY, act: () => searchSpot(id) }]));
+    [id, { x: s.x, label: s.label, tipY: s.tipY, enabled: () => !!state.dica, act: () => searchSpot(id) }]));
 
   const SCENES = {
     quarto: {
       nome: 'Quarto', start: 220,
       hotspots: {
         ...spotHotspots,
-        portaQuarto: { x: 475, tipY: 190, label: () => state.quartoAberto ? 'Porta (ir para a sala)' : 'Porta do quarto',
-          act: () => state.quartoAberto ? goThroughDoor('portaQuarto', 'sala', '🛋️ Sala', 270, 'portaQ') : lockedQuarto() },
+        portaQuarto: { x: 475, tipY: 190, label: 'Porta (ir para a sala)', enabled: () => state.quartoAberto,
+          act: () => goThroughDoor('portaQuarto', 'sala', '🛋️ Sala', 270, 'portaQ') },
         janelaQuarto: { x: 770, label: 'Janela do quarto', tipY: 112, act: () => jumpWindow() },
       },
     },
@@ -341,6 +383,7 @@
     sala: {
       nome: 'Sala', start: 800,
       hotspots: {
+        gato: { x: 195, label: 'Gato preto (fazer carinho)', tipY: 282, act: () => petCat() },
         portaQ: { x: 270, label: 'Porta "QUARTO"', tipY: 110, act: () => goThroughDoor('portaQ', 'quarto', '🛏️ Quarto', 475, 'portaQuarto') },
         portaBan: { x: 480, label: 'Porta "BANHEIRO"', tipY: 110, act: () => goThroughDoor('portaBan', 'banheiro', '🚿 Banheiro', 85, 'portaBanSala') },
         portaC: { x: 690, label: 'Porta "COZINHA"', tipY: 110, act: () => goThroughDoor('portaC', 'cozinha', '🍳 Cozinha', 85, 'portaCozSala') },
@@ -362,14 +405,21 @@
     },
   };
   const labelOf = (hs) => (typeof hs.label === 'function' ? hs.label() : hs.label);
+  const isOn = (hs) => !hs.enabled || hs.enabled();
+  // Liga/desliga os objetos clicáveis da cena atual
+  function updateHotspots() {
+    for (const [id, hs] of Object.entries(SCENES[state.scene].hotspots)) {
+      const e = el(id); if (e) e.classList.toggle('off', !isOn(hs));
+    }
+  }
 
   function objetivo() {
     const s = state, dicaTxt = s.dica ? ` 🧙 Dica da bruxa: "${SPOTS[s.spot].enigma}"` : '';
     switch (s.scene) {
       case 'quarto':
-        if (!s.saiuQuarto) return '🎯 Objetivo: sair do quarto. A porta está trancada... procure outra saída.';
+        if (!s.saiuQuarto) return '🎯 Objetivo: sair do quarto. A porta está trancada... o único jeito é a janela!';
         if (s.senhaFound) return '📝 Senha guardada! Volte pela porta e vá até a cozinha.';
-        return s.dica ? '🔍 Procure a senha aqui no quarto!' + dicaTxt : '🔍 A senha está escondida em algum lugar do quarto...';
+        return s.dica ? '🔍 Procure a senha aqui no quarto!' + dicaTxt : '🤔 Ainda não sei o que procurar aqui... será que alguém na casa pode ajudar?';
       case 'fora':
         return s.hasKey ? '🔑 Você tem a chave! Abra a porta da sala.' : '🎯 Entre na sala. A porta está trancada... será que tem uma chave por perto?';
       case 'sala':
@@ -495,6 +545,8 @@
       land() { tone(110, 0.14, 'sine', 0.18, 0.5); },
       wrong() { [330, 247].forEach((f, i) => tone(f, 0.2, 'sawtooth', 0.06, 0, i * 0.15)); },
       good() { [660, 880, 1175].forEach((f, i) => tone(f, 0.16, 'triangle', 0.1, 0, i * 0.1)); },
+      purr() { for (let i = 0; i < 12; i++) tone(48 + (i % 2) * 6, 0.11, 'sawtooth', 0.05, 0, i * 0.1); },
+      meow() { tone(700, 0.35, 'triangle', 0.08, 0.6, 0.05); },
       magic() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, 'sine', 0.07, 1.02, i * 0.09)); },
       drink() { for (let i = 0; i < 7; i++) tone(380 + Math.random() * 500, 0.08, 'sine', 0.08, 1.6, i * 0.13); },
       win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.26, 'triangle', 0.11, 0, i * 0.12)); },
@@ -549,7 +601,7 @@
 
   function showTip(id, withKey) {
     const hs = SCENES[state.scene].hotspots[id];
-    if (!hs) return;
+    if (!hs || !isOn(hs)) return;
     tip.innerHTML = labelOf(hs) + (withKey ? ' <kbd>Espaço</kbd>' : '');
     tip.style.left = pct(clamp(hs.x, 150, 810), W);
     tip.style.top = pct(hs.tipY, H);
@@ -577,6 +629,7 @@
     setVar('#vLocal', `"${name}"`);
     if (state.near && el(state.near)) el(state.near).classList.remove('near');
     state.near = null;
+    updateHotspots();
     refreshObjective();
     hideTip();
   }
@@ -596,14 +649,6 @@
   // =========================================================
 
   // --- Quarto ---
-  async function lockedQuarto() {
-    hl(L.ifQuarto); badge(L.ifQuarto, 'trancada = verdadeiro ✔', 't');
-    sfx.locked(); shake('portaQuarto');
-    log('🚪 Tentou a <b>porta do quarto</b>: trancada!', 'bad');
-    await say('Trancada! 🔒 Preciso de outra saída...');
-    glow('janelaQuarto');
-  }
-
   async function jumpWindow() {
     hl(L.ifQuarto); badge(L.ifQuarto, 'trancada = verdadeiro ✔', 't');
     await sleep(300);
@@ -755,6 +800,43 @@
     state.squash = 0;
   }
 
+  // --- Sala: o gato preto ---
+  const CAT = { x: 126, top: 292 };
+  let carinhos = 0;
+  function hearts(x, y, n = 4) {
+    const layer = el('scene-' + state.scene);
+    for (let i = 0; i < n; i++) {
+      const h = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      h.setAttribute('d', 'M0 4 C-8 -4 -4 -10 0 -5 C4 -10 8 -4 0 4Z');
+      h.setAttribute('fill', ['#ff5c7a', '#ff80ab', '#e040fb'][i % 3]);
+      layer.appendChild(h);
+      const dx = -20 + Math.random() * 40, delay = i * 180;
+      setTimeout(() => tween(1100, (t) => {
+        h.setAttribute('transform', `translate(${x + dx * t},${y - 60 * t}) scale(${1 + t * 0.6})`);
+        h.setAttribute('opacity', 1 - t);
+      }).then(() => h.remove()), delay);
+    }
+  }
+  async function petCat() {
+    state.facing = -1;
+    state.armLock = true;
+    el('gatoOlhos').style.display = 'none';
+    el('gatoFeliz').style.display = '';
+    sfx.purr();
+    hearts(126, 300, 5);
+    const falas = ['Purrrr... 😻', 'Miau! 💜', 'Mrrrrow~ 😽', 'Prrr prrr... 🐾'];
+    say(falas[carinhos % falas.length], 2000, CAT);
+    await tween(1300, (t) => {
+      armF.setAttribute('transform', `rotate(${-110 + Math.sin(t * Math.PI * 6) * 10} 40 -84)`);
+    });
+    carinhos++;
+    state.armLock = false;
+    el('gatoFeliz').style.display = 'none';
+    el('gatoOlhos').style.display = '';
+    log(`🐈‍⬛ Fez carinho no gato (${carinhos}x)`);
+    if (carinhos === 3) { sfx.meow(); await say('O gato gostou de você! 🖤', 1800); }
+  }
+
   // --- Banheiro: a bruxa ---
   async function talkWitch() {
     state.facing = 1;
@@ -769,6 +851,8 @@
       setVar('#vDica', `"${s.nome}"`);
       badge(L.dica, 'dica recebida ✔', 't');
       log(`🧙 A bruxa deu a dica: <i>${s.enigma}</i>`, 'warn');
+      log('🔓 Objetos do <b>quarto</b> liberados para procurar!', 'good');
+      updateHotspots();
       refreshObjective();
       await say('Obrigado, bruxa! Vou procurar no quarto! 🙏', 2200);
     } else {
@@ -849,7 +933,7 @@
     const copo = el('copo'), agua = el('aguaCopo');
     const gx0 = 762, gy0 = 296;
     const gx1 = state.x + 26, gy1 = FLOOR - 128;
-    state.drinking = true;
+    state.armLock = true;
     armF.setAttribute('transform', 'rotate(-70 40 -84)');
     await tween(500, (t) => {
       copo.setAttribute('transform', `translate(${gx0 + (gx1 - gx0) * t},${gy0 + (gy1 - gy0) * t}) rotate(${-25 * t} 13 17)`);
@@ -861,7 +945,7 @@
     await tween(400, (t) => {
       copo.setAttribute('transform', `translate(${gx1 + (gx0 - gx1) * t},${gy1 + (gy0 - gy1) * t}) rotate(${-25 * (1 - t)} 13 17)`);
     });
-    state.drinking = false;
+    state.armLock = false;
     log('💧 <b>Bebeu água!</b> Missão cumprida!', 'good');
     hl(L.fim);
     for (let i = 0; i < 2; i++) await tween(380, (t) => { state.y = -Math.sin(Math.PI * t) * 50; });
@@ -922,7 +1006,7 @@
   async function interact(id) {
     if (state.busy || !state.started || state.won) return;
     const hs = SCENES[state.scene].hotspots[id];
-    if (!hs) return;
+    if (!hs || !isOn(hs)) return;
     state.busy = true;
     hideTip();
     sfx.click();
@@ -1008,7 +1092,7 @@
     rBody.setAttribute('transform', `translate(0,${bob}) scale(${1 + sq * 0.08},${1 - sq * 0.12})`);
     legL.setAttribute('transform', `translate(0,${moving ? -Math.max(0, s) * 7 : 0})`);
     legR.setAttribute('transform', `translate(0,${moving ? -Math.max(0, -s) * 7 : 0})`);
-    if (!state.drinking) {
+    if (!state.armLock) {
       if (moving) {
         armF.setAttribute('transform', `rotate(${s * 28} 40 -84)`);
         armB.setAttribute('transform', `rotate(${-s * 28} -40 -84)`);
@@ -1032,6 +1116,7 @@
     if (!state.busy && state.started && !state.won) {
       let best = 60;
       for (const [id, hs] of Object.entries(SCENES[state.scene].hotspots)) {
+        if (!isOn(hs)) continue;
         const d = Math.abs(hs.x - state.x);
         if (d < best) { best = d; near = id; }
       }
@@ -1050,8 +1135,9 @@
   //  INÍCIO / REINÍCIO
   // =========================================================
   function resetAll() {
+    carinhos = 0;
     Object.assign(state, {
-      acoes: 0, tentativas: 0, won: false, drinking: false,
+      acoes: 0, tentativas: 0, won: false, armLock: false,
       saiuQuarto: false, hasKey: false, salaAberta: false, quartoAberto: false,
       dica: null, senhaFound: false, keypadOpen: false,
     });

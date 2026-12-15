@@ -180,3 +180,8 @@ kbd{font-family:inherit;background:#2a3a5e;border:1px solid #3b5080;border-botto
 #kpMsg.good{color:var(--good)}
 .bubble.witch{background:#f3e5f5;color:#4a148c;border:2px solid #ce93d8}
 .bubble.witch::after{border-top-color:#f3e5f5}
+.hs.off{pointer-events:none;cursor:default}
+#gatoRabo{transform-box:fill-box;transform-origin:right bottom;animation:rabo 2.6s ease-in-out infinite}
+@keyframes rabo{50%{transform:rotate(-16deg)}}
+#gatoOlhos{transform-box:fill-box;transform-origin:center;animation:catBlink 4.5s infinite}
+@keyframes catBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
